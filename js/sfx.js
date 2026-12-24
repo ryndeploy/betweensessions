@@ -2,6 +2,7 @@
    sfx.js : 파일 없이 합성하는 짧은 효과음
    - tick()  : 키보드 한 번 누르는 소리
    - clang() : 철문이 닫히는 소리 (교도소 장면)
+   - rec()   : 녹화 장비가 켜지는 짧은 삑 소리 (진술 녹화실 장면)
    - ambient(mode) : 본편 배경 소리. "off" / "bright"(조용한 방: 낮은 방 소리와 기기 웅웅거림)
                      / "cracked"(같은 방인데 낮은 울림이 깔리고 웅웅거림이 맥놀이로 흔들린다)
      브라우저는 사용자가 한 번 누르기 전에는 소리를 막으므로, 첫 클릭 때 시작된다.
@@ -50,6 +51,23 @@ window.SFX = (function () {
       const a = ac(), t0 = a.currentTime + 0.02;
       hit(a, t0, 118, 0.22);
       hit(a, t0 + 0.21, 176, 0.09);
+    } catch (e) { /* 소리 없음 */ }
+  }
+  // 녹화 시작음: 낮은 딸깍 뒤에 높고 가는 삑 한 번
+  function rec() {
+    try {
+      const a = ac(), t0 = a.currentTime + 0.02;
+      const n = noise(a, 0.025, x => Math.pow(1 - x, 3));
+      const f = a.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 900;
+      const ng = a.createGain(); ng.gain.value = 0.35;
+      n.connect(f); f.connect(ng); ng.connect(a.destination); n.start(t0);
+      const o = a.createOscillator(); o.type = "sine"; o.frequency.value = 1760;
+      const g = a.createGain();
+      g.gain.setValueAtTime(0.0001, t0 + 0.12);
+      g.gain.exponentialRampToValueAtTime(0.06, t0 + 0.13);
+      g.gain.setValueAtTime(0.06, t0 + 0.42);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.46);
+      o.connect(g); g.connect(a.destination); o.start(t0 + 0.12); o.stop(t0 + 0.5);
     } catch (e) { /* 소리 없음 */ }
   }
   // ---------- 본편 배경 소리 ----------
@@ -119,5 +137,5 @@ window.SFX = (function () {
       });
     } catch (e) { /* 소리 없음 */ }
   }
-  return { tick, clang, ambient, clock, chime };
+  return { tick, clang, rec, ambient, clock, chime };
 })();

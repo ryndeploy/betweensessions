@@ -119,7 +119,7 @@
         lines: [
           "3주 동안의 기록을 정리해 보았습니다. 활동 기록, 일기, 설문을 날짜별로 나란히 놓으면 비어 있는 곳이 보입니다.",
           { text: "새벽에 남은 기록이 여러 번 있습니다. 매번 40분 안팎입니다. 입력한 기기는 {player} 님의 것입니다.", cond: { item: "shoes" }, pause: 1600 },
-          { text: "일기에는 비가 왔다고 적으셨는데, 그날의 기상 기록에는 비가 없었습니다. 기억은 종종 날씨를 바꿉니다.", cond: { flag: "rain_night" } },
+          { text: "일기에는 비가 왔다고 적으셨는데, 그날의 기상 기록에는 비가 없었습니다. 기억은 종종 날씨를 바꿉니다.", cond: { anyFlag: "rain_night" } },
           "이 빈칸들 앞에서, 지금 어떤 생각이 드십니까?"
         ],
         choices: [
@@ -184,7 +184,8 @@
 
       s1: {
         lines: [
-          { text: "다시 뵙게 되어 반갑습니다, {player} 님.", cond: { phase: "bright" } },
+          { text: "다시 뵙게 되어 반갑습니다, {player} 님.", cond: { all: [{ phase: "bright" }, { met: true }] } },
+          { text: "처음 뵙겠습니다, {player} 님. {emilyFull}입니다.", cond: { all: [{ phase: "bright" }, { met: false }] } },
           "오늘은 마지막으로 길을 한 번 걸어 보려고 합니다. 머릿속에서요. 눈을 감으셔도 되고, 화면을 보고 계셔도 됩니다.",
           { text: "{player} 님이 '우리 숲'이라고 부르셨던 곳으로 가는 길입니다.", cond: { flag: "our_forest" } },
           "집을 나섭니다. 밖은 어둡습니다. 무엇이 보이십니까?"
@@ -255,7 +256,8 @@
 
       vl: {
         lines: [
-          "다시 뵙게 되어 반갑습니다, {player} 님.",
+          { text: "다시 뵙게 되어 반갑습니다, {player} 님.", cond: { met: true } },
+          { text: "처음 뵙겠습니다, {player} 님. {adrianFull}입니다.", cond: { met: false } },
           "3주가 지났습니다. 처음 오셨을 때와 비교해서 가장 달라진 것이 하나 있다면 무엇입니까?"
         ],
         choices: [

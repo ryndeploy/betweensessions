@@ -10,6 +10,9 @@ window.GAME_DATA.config = {
 };
 window.GAME_DATA.groups = ["personal", "life", "session"];
 window.GAME_DATA.actions = [
+  // 홈 화면에는 보이지 않는 행동 (연락 답장, 기록 대조)
+  { id: "reply",     group: "hidden", minutes: 2 },
+  { id: "compare",   group: "hidden", minutes: 5 },
   { id: "glance",    group: "personal", minutes: 1 },
   { id: "inspect",   group: "personal", minutes: 3 },
   { id: "diary",     group: "personal", minutes: 5 },

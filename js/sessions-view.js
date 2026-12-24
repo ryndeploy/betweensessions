@@ -88,26 +88,59 @@
         </button>`;
     }).join("");
 
-    const recs = S().sessionsDone.slice().reverse().map(r => {
-      const on = sel && sel.type === "record" && sel.id === r.id;
-      return `
-        <button type="button" class="rec-item ${on ? "on" : ""}" data-record="${r.id}">
-          <span>${Names.display(r.counselor)}</span>
-          <span class="muted">${dayText(r.day, r.start)}</span>
-        </button>`;
-    }).join("");
 
     return `
       <section class="panel">
         <div class="panel-head"><h2>${t("sess.counselors")}</h2></div>
         <div class="cn-list">${cards}</div>
-      </section>
-      <section class="panel">
-        <div class="panel-head"><h2>${t("sess.records")}</h2></div>
-        ${recs ? `<div class="rec-list">${recs}</div><p class="muted small">${t("sess.recordCost")}</p>`
-               : `<p class="muted">${t("sess.noRecords")}</p>`}
       </section>`;
   }
+
+  // ---------- 상담 기록 메뉴 (왼쪽 레일의 별도 아이콘) ----------
+  let recSel = null;
+  function recSideHtml() {
+    const recs = S().sessionsDone.slice().reverse().map(r => `
+        <button type="button" class="rec-item ${recSel === r.id ? "on" : ""}" data-rec="${r.id}">
+          <span>${Names.display(r.counselor)}</span>
+          <span class="muted">${dayText(r.day, r.start)}</span>
+        </button>`).join("");
+    return `
+      <section class="panel">
+        <div class="panel-head rec-head"><h2>${t("sess.records")}</h2>${recs ? `<span class="rec-cost">${t("sess.recordCostShort")}</span>` : ""}</div>
+        ${recs ? `<div class="rec-list">${recs}</div>` : `<p class="muted">${t("sess.noRecords")}</p>`}
+      </section>`;
+  }
+  function recMainHtml() {
+    if (recSel) return recordHtml(recSel);
+    return `<div class="panel"><div class="panel-head"><h2>${t("sess.records")}</h2></div>
+      ${message ? `<p class="banner">${esc(message)}</p>` : ""}
+      <p class="muted">${t(S().sessionsDone.length ? "sess.pickRecord" : "sess.noRecords")}</p></div>`;
+  }
+  function recRedraw() {
+    const side = $("#rec-side"), main = $("#rec-main");
+    if (!side || !main) return;
+    side.innerHTML = recSideHtml(); main.innerHTML = recMainHtml(); recBind();
+  }
+  function recBind() {
+    $$("[data-rec]").forEach(b => b.addEventListener("click", () => {
+      const id = b.dataset.rec;
+      if (recSel === id) return;
+      if (Chat.lastEnded !== id) {
+        const res = State.perform("reread");          // 기록을 읽으면 2분이 흐른다
+        if (!res.ok) { message = t("sess.noTime"); recSel = null; recRedraw(); return; }
+      }
+      message = ""; recSel = id; recRedraw();
+    }));
+  }
+  VIEWS.records = function () {
+    recSel = null; message = "";
+    return `
+      <div class="sess">
+        <div class="sess-side" id="rec-side">${recSideHtml()}</div>
+        <div class="sess-main" id="rec-main">${recMainHtml()}</div>
+      </div>`;
+  };
+  VIEW_BIND.records = function () { recBind(); };
 
   // ---------- 오른쪽: 채팅 ----------
   function bubbles(list) {
@@ -128,6 +161,7 @@
       <div class="panel chat">
         <div class="panel-head">
           <h2>${name}</h2>
+          <span class="chat-clock" aria-label="${t("sess.clockLabel")}">${State.fmtTime(S().minutes)} · ${t("sess.elapsed", { n: Math.max(0, S().minutes - (a.startMinute ?? S().minutes)) })}</span>
           <span class="tag">${t("sess.inProgress")}</span>
         </div>
         <div class="chat-log" id="chat-log" aria-live="polite">
@@ -161,6 +195,7 @@
       else if (ap.day !== s.day) note = t("sess.nextDay");
       else if (can.reason === "early") note = t("sess.startIn", { n: can.wait });
       else if (can.early) note = t("sess.earlyOpen", { n: can.early });
+      else if (can.late) note = t("sess.lateOpen", { n: can.late, left: State.LATE_LIMIT - can.late });
       startHtml = `
         <div class="appt-box">
           <div><strong>${t("sess.appointment")}</strong><br>${when} · ${State.fmtTime(ap.start)}</div>
@@ -230,7 +265,7 @@
     if (!r) return "";
     const name = Names.display(r.counselor);
     return `
-      <div class="panel">
+      <div class="panel record">
         <div class="panel-head"><h2>${t("sess.record")}</h2></div>
         ${Chat.lastEnded === id ? `<p class="banner">${t("sess.ended")}</p>` : ""}
         <dl class="profile-dl">
@@ -459,7 +494,7 @@
         [
           { label: t("sess.cancel"), run: () => { message = t("sess.queueGaveUp"); redraw(); } },
           { label: t("sess.queueJoin"), primary: true, run: () => {
-              State.startBookWait(id, wait);
+              State.startBookWait(id, wait, { day, start });
               message = t("sess.queueJoined", { n: wait });
               redraw();
             } }

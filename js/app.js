@@ -9,6 +9,9 @@
   const ROUTES = [
     { id: "home",      icon: "⌂", rail: true },
     { id: "sessions",  icon: "◎", rail: true },
+    { id: "records",   icon: "☷", rail: true },
+    { id: "contacts",  icon: "✉", rail: true },
+    { id: "compare",   icon: "⇄", rail: true },
     { id: "survey",    icon: "▤", rail: true },
     { id: "diary",     icon: "✎", rail: true },
     { id: "behavior",  icon: "≡", rail: true },
@@ -28,6 +31,8 @@
     { id: "epilogue",  icon: "",  rail: false }
   ];
   const DEFAULT_ROUTE = "home";
+  // 주소 바꾸기(history.replaceState)가 막힌 환경에서도 화면이 멈추지 않게 한다 (12-25)
+  window.safeReplaceState = function (h) { try { history.replaceState(null, "", h); } catch (e) { /* 주소는 그대로 두고 화면만 바꾼다 */ } };
   // 로그인하지 않아도 볼 수 있는 화면 (저장 화면은 불러오기를 위해 항상 열려 있다)
   const PUBLIC_ROUTES = ["login", "signup", "save"];
   // 로그인한 뒤에는 볼 필요가 없는 화면
@@ -60,7 +65,7 @@
       <li>
         <a class="rail-link" href="#/${r.id}" data-route="${r.id}">
           <span class="rail-icon" aria-hidden="true">${r.icon}</span>
-          <span>${t("nav." + r.id)}</span>${r.id === "save" ? `<span class="unsaved-dot" id="save-dot" title="${t("topbar.unsaved")}" hidden></span>` : ""}
+          <span>${t("nav." + r.id)}</span>${r.id === "save" ? `<span class="unsaved-dot" id="save-dot" title="${t("topbar.unsaved")}" hidden></span>` : ""}${r.id === "contacts" ? `<span class="unsaved-dot new-dot" id="ct-dot" title="${t("ct.new")}" hidden></span>` : ""}
         </a>
       </li>`).join("");
   }
@@ -73,6 +78,8 @@
     $("#rail").classList.toggle("locked", !acc);
     const dot = $("#save-dot");
     if (dot) dot.hidden = !(State.dirty && State.isLoggedIn());
+    const ctDot = $("#ct-dot");   // 아직 보지 않은 연락이 있으면 ✉ 아이콘에 점
+    if (ctDot) ctDot.hidden = !(State.isLoggedIn() && (State.state.contacts || []).some(c => !c.seen));
   }
 
   function bindAccount() {
@@ -127,7 +134,7 @@
         <h2 class="aside-heading"><a href="#/inventory">${t("aside.inventory")}</a></h2>
         <div class="mini-grid">${mini}</div>
       </section>` : ""}
-      ${loggedIn && !State.state.ended ? `<button class="btn primary aside-sleep" type="button" id="aside-sleep">${t("aside.sleep")}</button>` : ""}
+      ${loggedIn && !State.state.ended ? `<button class="btn primary aside-sleep" type="button" id="aside-sleep" ${State.inSession() ? `disabled title="${t("aside.sleepInSession")}"` : ""}>${t("aside.sleep")}</button>` : ""}
       <p class="aside-passed" role="status">${window.LastPassed ? `<span>${t("aside.passed", window.LastPassed)}</span>` : ""}</p>`;
     const sleepBtn = $("#aside-sleep");
     if (sleepBtn) sleepBtn.addEventListener("click", openSleepDialog);
@@ -138,10 +145,10 @@
     const list = State.state.notifications.slice().reverse();
     $("#notify-panel").innerHTML = list.length
       ? list.map(n => `
-          <div class="notify-item">
+          ${(n.route = n.route || (n.textKey === "notify.contact" ? "contacts" : null)) ? `<a class="notify-item notify-link" href="#/${n.route}">` : `<div class="notify-item">`}
             <div>${t(n.textKey, n.vars || undefined)}</div>
             <div class="muted">${t(n.timeKey)}</div>
-          </div>`).join("")
+          ${n.route ? `</a>` : `</div>`}`).join("")
       : `<div class="notify-item muted">${t("notify.empty")}</div>`;
     const unread = State.unreadCount();
     $("#notify-count").textContent = String(unread);
@@ -156,11 +163,17 @@
       $("#notify-btn").setAttribute("aria-expanded", String(open));
       if (open) State.markNotificationsRead();
     });
+    // 이동할 곳이 있는 알림(연락 등)을 누르면 그 화면으로 가고 알림 창을 닫는다
+    $("#notify-panel").addEventListener("click", (e) => {
+      if (!e.target.closest(".notify-link")) return;
+      $("#notify-panel").hidden = true;
+      $("#notify-btn").setAttribute("aria-expanded", "false");
+    });
   }
 
   // ---------- 취침 대화상자 ----------
   function openSleepDialog() {
-    if ($("#sleep-modal") || !State.isLoggedIn()) return;
+    if ($("#sleep-modal") || !State.isLoggedIn() || State.inSession()) return;
     const p = State.pending();
     const items = [];
     if (p.sessions > 0) items.push(t("sleep.pendingSession"));
@@ -277,25 +290,25 @@
     const loggedIn = State.isLoggedIn();
     if (!loggedIn && !PUBLIC_ROUTES.includes(id)) {
       id = "login";
-      history.replaceState(null, "", "#/login");
+      window.safeReplaceState("#/login");
     } else if (loggedIn && LOGGED_OUT_ONLY.includes(id)) {
       id = DEFAULT_ROUTE;
-      history.replaceState(null, "", "#/" + DEFAULT_ROUTE);
+      window.safeReplaceState("#/" + DEFAULT_ROUTE);
     }
     // 상담 신청서가 비어 있는 계정은 신청서부터 작성한다. (새로 가입했거나, 이전 저장 데이터인 경우)
     const acc = State.state.account;
     if (State.isLoggedIn() && acc && !(acc.reasons && acc.reasons.length) && id !== "intake" && id !== "save") {
       id = "intake";
-      history.replaceState(null, "", "#/intake");
+      window.safeReplaceState("#/intake");
     }
     // 체험이 끝난 뒤에는 엔딩 화면과 저장 화면만 열린다.
     if (State.isLoggedIn() && State.state.ended && id !== "save" && id !== "ending" && id !== "epilogue") {
       id = "ending";
-      history.replaceState(null, "", "#/ending");
+      window.safeReplaceState("#/ending");
     }
     if (id === "ending" && !(State.isLoggedIn() && State.state.ended)) {
       id = State.isLoggedIn() ? DEFAULT_ROUTE : "login";
-      history.replaceState(null, "", "#/" + id);
+      window.safeReplaceState("#/" + id);
     }
     return id;
   }
@@ -316,7 +329,8 @@
     if (id !== "home") State.clearFlash();
 
     const view = $("#view");
-    view.innerHTML = VIEWS[id]();
+    const busy = State.isLoggedIn() && State.inSession() && ["sessions", "records", "save", "settings", "ending", "epilogue"].indexOf(id) < 0;
+    view.innerHTML = (busy ? `<div class="banner in-session-banner" role="status">${t("common.inSessionBanner", { name: Names.display(State.state.active.counselor) })} <a class="btn" href="#/sessions">${t("common.backToSession")}</a></div>` : "") + VIEWS[id]();
     view.scrollTop = 0;
     view.focus({ preventScroll: true });
     if (VIEW_BIND[id]) VIEW_BIND[id]();
@@ -370,8 +384,7 @@
 
   // ---------- 화면 비율 고정: 좁은 화면에서도 PC 레이아웃 그대로 축소 ----------
   function fitToScreen() {
-    // 2560×1440(16:9) 비율 무대를 창에 맞춰 통째로 확대·축소한다. 안의 글자·아이콘·칸도 같은 배율로 함께 바뀐다.
-    // 무대는 1920×1080 좌표로 그리고, 2560×1440 창에서 배율 1.333(=2560/1920)으로 꽉 찬다. 스크롤은 생기지 않는다.
+    // 1920×1080 무대를 창에 맞춰 통째로 늘리고 줄인다. 2560×1440 창에서 배율 1.333으로 꽉 찬다 (스크롤 없음, 12-24)
     const scale = Math.min(window.innerWidth / 1920, window.innerHeight / 1080) || 1;
     document.documentElement.style.setProperty("--stage-scale", String(scale));
   }
@@ -395,6 +408,11 @@
     window.addEventListener("hashchange", () => { window.LastPassed = null; render(); });
     // 화면 비율(1920×1080)은 유지한 채 창 크기에 맞춰 통째로 늘고 줄어든다
     window.addEventListener("resize", fitToScreen);
+    // 전체 화면이 켜지고 꺼질 때 설정 화면의 버튼 상태를 맞춘다
+    ["fullscreenchange", "webkitfullscreenchange"].forEach(ev => document.addEventListener(ev, () => {
+      fitToScreen();
+      if (location.hash === "#/settings") game.refresh();
+    }));
     // 자동 저장이 없으므로, 저장하지 않은 채 창을 닫으려 하면 브라우저가 한 번 확인한다.
     window.addEventListener("beforeunload", (e) => {
       if (State.dirty && State.isLoggedIn()) { e.preventDefault(); e.returnValue = ""; }
@@ -403,9 +421,9 @@
     // 대사 표시 속도 (설정 화면에서 바꾼 값)
     try { const sp = Number(localStorage.getItem("bs.speed")); if (sp > 0) Chat.speed = sp; } catch (e) { /* 기본값 유지 */ }
 
-    fitToScreen();
     // 주소 바꾸기가 막힌 환경에서도 시작이 멈추지 않게 한다
     if (!location.hash) { try { history.replaceState(null, "", "#/" + DEFAULT_ROUTE); } catch (e) { /* 주소 없이 기본 화면 */ } }
+    fitToScreen();
     render();
   }
 

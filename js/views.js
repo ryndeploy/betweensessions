@@ -14,15 +14,24 @@ function epPages(ep) {
   const E = window.EPILOGUE || {};
   return (ep && ep.set === "cover" ? E.cover : E.pages) || [];
 }
+function epCur(ep, pg) {                      // 다음에 나올 줄: 선택지 반응(queue)이 먼저, 그다음 본문 줄
+  return (ep.queue && ep.queue.length) ? ep.queue[0] : (pg && pg.lines ? pg.lines[ep.idx] : null);
+}
+function epCond(ep, c) {                      // "who=we" 같은 조건: 선택지에서 정해진 값과 맞으면 참
+  if (!c) return true;
+  const [k, v] = String(c).split("=");
+  return ((ep.flags || {})[k] || (k === "who" ? "we" : "")) === v;   // 예전 저장에는 값이 없으니 원래 결말(우리)로 본다
+}
 function epSkipAuto(ep) {                     // 페이지 첫머리의 안내(sys/note) 줄은 바로 붙인다
   const pg = epPages(ep)[ep.page];
   if (!pg || !pg.lines) return;
+  if (ep.queue && ep.queue.length) return;
   while (pg.lines[ep.idx] && (pg.lines[ep.idx].who === "sys" || pg.lines[ep.idx].who === "note")) {
     ep.log.push(pg.lines[ep.idx]); ep.idx++;
   }
 }
 function epBegin(set) {
-  const ep = { set, page: 0, idx: 0, log: [], read: [], done: false };
+  const ep = { set, page: 0, idx: 0, log: [], read: [], done: false, queue: [], flags: {} };
   epSkipAuto(ep);
   State.state.epilogue = ep;
   return ep;
@@ -53,19 +62,19 @@ const VIEWS = {
 
     const due = State.pendingForms();
     const dueHtml = due.length
-      ? `<ul class="schedule-list">${due.map(f => `
+      ? `<div class="home-due"><ul class="schedule-list">${due.map(f => `
           <li class="schedule-item">
             <span class="schedule-time">${t("home.task")}</span>
             <span class="schedule-name">${f.title} · ${Names.display(f.counselor)}</span>
             <span class="tag">${t("forms.status." + (Object.keys((State.formState(f.id) || {}).draft || {}).length ? "draft" : "new"))}</span>
-          </li>`).join("")}</ul>`
+          </li>`).join("")}</ul></div>`
       : "";
 
     const groupsHtml = window.GAME_DATA.groups.map(g => {
       const items = State.actions.filter(a => a.group === g).map(a => {
         const ok = State.canPerform(a);
         return `
-          <button class="action-btn" type="button" data-action="${a.id}" ${ok ? "" : `disabled title="${t("home.noTime")}"`}>
+          <button class="action-btn" type="button" data-action="${a.id}" ${ok ? "" : `disabled title="${t(State.inSession() ? "common.inSession" : "home.noTime")}"`}>
             <span class="action-name">${t("action." + a.id)}</span>
             <span class="action-min">${t("home.minutes", { n: a.minutes })}</span>
           </button>`;
@@ -329,7 +338,7 @@ const VIEWS = {
     const items = mails.map(m => {
       const def = window.MAILS[m.counselor][m.idx];
       const body = def.body
-        .filter(l => typeof l === "string" || flagOn(m.counselor, l.flag))
+        .filter(l => typeof l === "string" || (l.not ? !flagOn(m.counselor, l.flag) : flagOn(m.counselor, l.flag)))
         .map(l => `<p>${fillText(typeof l === "string" ? l : l.text)}</p>`).join("");
       return `
         <details class="mail-item ${m.read ? "" : "new"}" data-mail="${m.id}">
@@ -468,7 +477,16 @@ const VIEWS = {
     const sure = VIEW_STATE.resetPending;
     let amb = true;
     try { amb = localStorage.getItem("bs.ambient") !== "off"; } catch (e) { /* 기본값 켬 */ }
+    const full = !!(document.fullscreenElement || document.webkitFullscreenElement);
     return `
+      <section class="panel">
+        <div class="panel-head"><h2>${t("settings.screenHeading")}</h2></div>
+        <div class="dev-row" role="group" aria-label="${t("settings.screenHeading")}">
+          <button class="btn" type="button" data-screen="window" aria-pressed="${!full}">${t("settings.screenWindow")}</button>
+          <button class="btn" type="button" data-screen="full" aria-pressed="${full}">${t("settings.screenFull")}</button>
+        </div>
+        <p class="muted small" id="screen-note">${t("settings.screenNote")}</p>
+      </section>
       <section class="panel">
         <div class="panel-head"><h2>${t("settings.ambientHeading")}</h2></div>
         <div class="dev-row" role="group" aria-label="${t("settings.ambientHeading")}">
@@ -533,7 +551,27 @@ const VIEWS = {
   epilogue() {
     const html = VIEWS.__epiBody();
     const pg = epPages(epState())[epState().page];
-    if (!pg || pg.scene !== "prison") return html;
+    if (!pg || (pg.scene !== "prison" && pg.scene !== "interrogation")) return html;
+    if (pg.scene === "interrogation") {
+      // 진술 녹화실: 위에서 떨어지는 형광등 불빛, 책상 건너편 형사 둘
+      return html.replace('class="panel epi', 'class="panel epi-prison epi-interro epi').replace(/(<section[^>]*>)/, `$1
+        <svg class="prison-sil interro-sil" viewBox="0 0 320 180" aria-hidden="true">
+          <defs>
+            <radialGradient id="is-room" cx="50%" cy="0%" r="85%"><stop offset="0" stop-color="#2c2f30"/><stop offset="1" stop-color="#030303"/></radialGradient>
+            <linearGradient id="is-cone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfd8d6" stop-opacity=".16"/><stop offset="1" stop-color="#cfd8d6" stop-opacity="0"/></linearGradient>
+          </defs>
+          <rect width="320" height="180" fill="url(#is-room)"/>
+          <rect x="128" y="6" width="64" height="3" rx="1" fill="#bfc8c6" opacity=".55"/>
+          <path d="M128 9 L192 9 L268 150 L52 150 Z" fill="url(#is-cone)"/>
+          <g fill="#000">
+            <circle cx="112" cy="84" r="15"/><path d="M76 150 C78 116 94 102 112 102 C130 102 146 116 148 150 Z"/>
+            <circle cx="208" cy="80" r="16"/><path d="M170 150 C172 113 189 98 208 98 C227 98 244 113 246 150 Z"/>
+          </g>
+          <path d="M24 148 L296 148 L310 180 L10 180 Z" fill="#0a0a0a"/>
+          <line x1="24" y1="148" x2="296" y2="148" stroke="#3a3d3e" stroke-width="1.2"/>
+          <rect x="150" y="140" width="22" height="7" rx="1" fill="#141414"/>
+        </svg>`);
+    }
     // 교도소 장면: 검은 화면 + 철창 너머 실루엣
     return html.replace('class="panel epi', 'class="panel epi-prison epi').replace(/(<section[^>]*>)/, `$1
         <svg class="prison-sil" viewBox="0 0 320 180" aria-hidden="true">
@@ -553,6 +591,7 @@ const VIEWS = {
     const nextBtn = lastPage
       ? `<button class="btn primary" type="button" data-restart>${t("ending.restart")}</button> <a class="btn" href="#/ending">${t("epi.back")}</a> ${saveLink}`
       : `<button class="btn primary" type="button" data-ep-page>${t("epi.nextPage")}</button> ${saveLink}`;
+    const docParas = list => (list || []).filter(x => typeof x === "string" || epCond(ep, x.if)).map(x => typeof x === "string" ? x : x.text);
     const para = x => `<p${x.indexOf("— BETWEEN SESSIONS —") === 0 ? ` class="epi-end glitch" data-text="${esc(x)}"` : ""}>${fillText(x)}</p>`;
     if (pg.kind === "letter") {
       const cut = pg.paras.indexOf("{page2}");
@@ -586,7 +625,7 @@ const VIEWS = {
         <section class="panel epi epi-doc ${pg.title ? "" : "epi-bare"}">
           <p class="muted small">${fillText(pg.sub)}</p>
           ${pg.title ? `<h2>${fillText(pg.title)}</h2>` : ""}
-          ${pg.paras.map(para).join("")}
+          ${docParas(pg.paras).map(para).join("")}
           <div class="dev-row">${nextBtn}</div>
         </section>`;
     }
@@ -598,7 +637,8 @@ const VIEWS = {
       const typed = l.typed ? `<s class="epi-typed">${fillText(l.typed)}</s>` : "";
       return `<div class="epi-line epi-${l.who === "p" ? "me" : "them"}"><span class="epi-who">${esc(label(l.who))}</span><span class="epi-text${fx(l)}">${typed}${fillText(l.text)}</span></div>`;
     }).join("");
-    const cur = pg.lines[ep.idx];
+    const cur = epCur(ep, pg);
+    if (pg.scene === "prison" || pg.scene === "interrogation") return VIEWS.__epiVN(pg, ep, cur, label, fx, nextBtn);
     let ctl;
     if (!cur) ctl = `<div class="dev-row">${nextBtn}</div>`;
     else if (cur.choices) ctl = `
@@ -611,6 +651,26 @@ const VIEWS = {
         <p class="muted small">${fillText(pg.sub)}</p>
         <div class="epi-log" id="epi-log">${rows}</div>
         <div class="epi-ctl">${ctl}</div>
+      </section>`;
+  }
+  ,
+  // 교도소 대화 장면: 검은 화면 + 실루엣, 아래 대사창에 한 줄씩, 선택지는 오른쪽 위에 뜬다
+  __epiVN(pg, ep, cur, label, fx, nextBtn) {
+    const last = ep.log[ep.log.length - 1];
+    const sysLike = !last || last.who === "sys" || last.who === "note";
+    const name = sysLike ? "" : esc(label(last.who));
+    const text = last ? fillText(last.text) : "";
+    const canNext = cur && !cur.choices;
+    return `
+      <section class="panel epi epi-vn">
+        <div class="vn-head"><h2>${fillText(pg.title)}</h2><p class="small">${fillText(pg.sub)}</p>${pg.scene === "interrogation" ? `<p class="vn-rec"><span class="vn-rec-dot"></span>REC</p>` : ""}</div>
+        ${cur && cur.choices ? `<div class="vn-choices" id="epi-choices">${cur.choices.map((c, i) => `<button class="btn vn-choice" type="button" data-ep-choice="${i}"><span class="vn-num">${i + 1}</span>${fillText(c.label)}</button>`).join("")}</div>` : ""}
+        <div class="vn-box epi-input${sysLike ? " vn-sys" : ""}${last && last.who === "p" ? " vn-me" : ""}" id="epi-input" ${canNext ? "data-ep-next" : ""}>
+          <span class="vn-name" id="vn-name">${name}</span>
+          <p class="vn-text"><span class="epi-input-text${last ? fx(last) : ""}" id="epi-input-text">${text}</span></p>
+          ${canNext ? `<span class="vn-hint">${t("epi.next")} ▼</span>` : ""}
+          ${!cur ? `<div class="dev-row vn-end">${nextBtn}</div>` : ""}
+        </div>
       </section>`;
   }
   // login, signup, profile 화면은 auth-views.js에서 추가된다.
@@ -647,7 +707,7 @@ const VIEW_BIND = {
     const d = document.getElementById("form-draft");
     if (d) d.addEventListener("click", () => {
       const r = State.saveFormDraft(id, collect());
-      if (!r.ok) return show("forms.noTime");
+      if (!r.ok) return show(r.reason === "session" ? "common.inSession" : "forms.noTime");
       State.setFlash(t("forms.drafted"));
       game.refresh();
     });
@@ -656,7 +716,7 @@ const VIEW_BIND = {
       const f = State.formDef(id), ans = collect();
       if (Object.keys(ans).length < f.questions.length) return show("forms.incomplete");
       const r = State.submitForm(id, ans);
-      if (!r.ok) return show(r.reason === "locked" ? "forms.submittedLocked" : "forms.noTime");
+      if (!r.ok) return show(r.reason === "locked" ? "forms.submittedLocked" : r.reason === "session" ? "common.inSession" : "forms.noTime");
       State.setFlash(t("forms.submitted", { name: Names.display(f.counselor) }));
       game.refresh();
     });
@@ -686,7 +746,7 @@ const VIEW_BIND = {
         const res = State.submitDiary(picks);
         if (!res.ok) {
           const err = document.getElementById("diary-error");
-          err.textContent = t(res.reason === "time" ? "diary.noTime" : "diary.already");
+          err.textContent = t(res.reason === "time" ? "diary.noTime" : res.reason === "session" ? "common.inSession" : "diary.already");
           err.hidden = false;
           return;
         }
@@ -725,7 +785,7 @@ const VIEW_BIND = {
       const res = State.submitSurvey(answers);
       if (!res.ok) {
         const err = document.getElementById("survey-error");
-        err.textContent = t(res.reason === "time" ? "survey.noTime" : "survey.already");
+        err.textContent = t(res.reason === "time" ? "survey.noTime" : res.reason === "session" ? "common.inSession" : "survey.already");
         err.hidden = false;
         return;
       }
@@ -798,6 +858,22 @@ const VIEW_BIND = {
   },
 
   settings() {
+    document.querySelectorAll("[data-screen]").forEach(btn => btn.addEventListener("click", () => {
+      const el = document.documentElement;
+      const isFull = !!(document.fullscreenElement || document.webkitFullscreenElement);
+      const fail = () => { const n = document.getElementById("screen-note"); if (n) n.textContent = t("settings.screenFail"); };
+      try {
+        if (btn.dataset.screen === "full" && !isFull) {
+          const req = el.requestFullscreen || el.webkitRequestFullscreen;
+          if (!req) return fail();
+          const r = req.call(el);
+          if (r && r.catch) r.catch(fail);
+        } else if (btn.dataset.screen === "window" && isFull) {
+          const ex = document.exitFullscreen || document.webkitExitFullscreen;
+          if (ex) ex.call(document);
+        }
+      } catch (e) { fail(); }
+    }));
     document.querySelectorAll("[data-ambient]").forEach(btn => btn.addEventListener("click", () => {
       try { localStorage.setItem("bs.ambient", btn.dataset.ambient); } catch (e) { /* 이번 실행에만 */ }
       game.refresh();
@@ -843,7 +919,7 @@ const VIEW_BIND = {
     const ep = epState();
     const pages = epPages(ep);
     const pg = pages[ep.page];
-    const SFX = window.SFX || { tick() {}, clang() {} };
+    const SFX = window.SFX || { tick() {}, clang() {}, rec() {} };
     const go = () => {
       game.refresh();
       const log = document.getElementById("epi-log");
@@ -852,15 +928,15 @@ const VIEW_BIND = {
     const push = l => { ep.log.push(l); };
     // 교도소 장면: 페이지가 처음 열릴 때 철문 소리 한 번
     if (pg && pg.scene === "prison" && ep.clangPage !== ep.page) { ep.clangPage = ep.page; SFX.clang(); }
+    // 진술 녹화실: 페이지가 처음 열릴 때 녹화 시작음 한 번
+    if (pg && pg.scene === "interrogation" && ep.clangPage !== ep.page) { ep.clangPage = ep.page; if (SFX.rec) SFX.rec(); }
     const advance = () => {
-      const cur = pg.lines[ep.idx];
+      const cur = epCur(ep, pg);
       if (!cur || cur.choices) return;
       push(cur);
-      ep.idx++;
-      while (pg.lines[ep.idx] && (pg.lines[ep.idx].who === "sys" || pg.lines[ep.idx].who === "note")) {
-        push(pg.lines[ep.idx]); ep.idx++;
-      }
-      if (ep.idx >= pg.lines.length && ep.page === pages.length - 1) ep.done = true;
+      if (ep.queue && ep.queue.length) ep.queue.shift(); else ep.idx++;
+      epSkipAuto(ep);
+      if (!(ep.queue && ep.queue.length) && ep.idx >= pg.lines.length && ep.page === pages.length - 1) ep.done = true;
       go();
     };
     const n = document.querySelector("[data-ep-next]");
@@ -870,7 +946,11 @@ const VIEW_BIND = {
     document.querySelectorAll("[data-ep-choice]").forEach(b => b.addEventListener("click", () => {
       if (busy) return;
       busy = true;
-      const c = pg.lines[ep.idx].choices[+b.dataset.epChoice];
+      const c = epCur(ep, pg).choices[+b.dataset.epChoice];
+      const nm = document.getElementById("vn-name");
+      if (nm) nm.textContent = fillText("{player}");
+      const bx = document.getElementById("epi-input");
+      if (bx) { bx.classList.remove("vn-sys"); bx.classList.add("vn-me"); bx.removeAttribute("data-ep-next"); }
       const box = document.getElementById("epi-input"), out = document.getElementById("epi-input-text");
       const list = document.getElementById("epi-choices");
       if (list) list.hidden = true;
@@ -878,6 +958,8 @@ const VIEW_BIND = {
       const finish = () => {
         ep.log.push(sent ? { who: "p", text: c.sent, typed: c.label } : { who: "p", text: c.label });
         ep.idx++;
+        ep.queue = (c.reply || []).slice();
+        if (c.set) { const [k, v] = c.set.split("="); ep.flags = ep.flags || {}; ep.flags[k] = v; }
         epSkipAuto(ep);
         setTimeout(go, 240);
       };
@@ -913,7 +995,7 @@ const VIEW_BIND = {
     }));
     const pb = document.querySelector("[data-ep-page]");
     if (pb) pb.addEventListener("click", () => {
-      ep.page++; ep.idx = 0; ep.log = []; ep.read = [];
+      ep.page++; ep.idx = 0; ep.log = []; ep.read = []; ep.queue = [];
       epSkipAuto(ep);
       const p2 = pages[ep.page];
       if (ep.page === pages.length - 1 && p2 && p2.kind === "doc") ep.done = true;

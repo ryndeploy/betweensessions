@@ -278,13 +278,13 @@
     }
     if (a === "start") {
       State.reset();
-      history.replaceState(null, "", "#/signup");
+      window.safeReplaceState("#/signup");
       return hide();
     }
     if (a === "continue") {                      // 가장 최근에 저장한 칸을 바로 불러온다
       const last = latestSlot();
       if (!last || !State.loadFromSlot(last.slot).ok) return draw();
-      history.replaceState(null, "", "#/home");
+      window.safeReplaceState("#/home");
       return hide();
     }
     if (a === "load") { Backup.clearMsgs(); codeMode = null; panel = "load"; return draw(); }
@@ -297,7 +297,7 @@
       if (!State.loadFromSlot(n).ok) return draw();
       if (window.Chat) { Chat.lastEnded = null; Chat.resume(); }
       State.setFlash(t("save.msgLoaded", { n }));
-      history.replaceState(null, "", "#/home");
+      window.safeReplaceState("#/home");
       return hide();
     }
   }

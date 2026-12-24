@@ -46,6 +46,10 @@
       return true;
     }
     if (cond.noSurvey) return !State.latestSurvey();
+    if (typeof cond.met === "boolean") {                 // 이 상담사를 전에 만난 적이 있는지 (12-25)
+      const met = S().sessionsDone.some(r => r.counselor === who);
+      return met === cond.met;
+    }
     if (cond.reasonAny || cond.reasonNone) {              // 상담 신청서에서 고른 이유
       const acc = State.state.account;
       const picked = (acc && acc.reasons) || [];
@@ -83,6 +87,13 @@
     if (n && State.lastWorkDay && S().day === State.lastWorkDay(counselor)) return n - 1;
     return Math.min(done, Math.max(0, n - 2));
   }
+  // 상담사마다 마지막 근무일 전 상담은 다섯 번뿐이라, 다섯 번째 만남(5회차)에서는 6회차가 같은 상담 안에서 이어진다.
+  // 그래야 6회차 대본이 빠지지 않는다. (12-25)
+  function chainFor(counselor, idx) {
+    const d = window.DIALOGUE[LOCALE];
+    const n = (d[counselor] && d[counselor].sessions.length) || 0;
+    return n >= 3 && idx === n - 3 ? n - 2 : null;
+  }
 
   function scriptFor(counselor, index) {
     const d = window.DIALOGUE[LOCALE];
@@ -91,7 +102,10 @@
   }
 
   function currentNode(a) {
-    if (a.nodeId && a.nodeId.indexOf("__") === 0) return a.closing && a.closing.nodes ? a.closing.nodes[a.nodeId] : null;
+    if (a.nodeId && a.nodeId.indexOf("__") === 0) {
+      if (a.pre && a.pre.nodes && a.pre.nodes[a.nodeId]) return a.pre.nodes[a.nodeId];   // 상담 시작 전 노드 (between.js)
+      return a.closing && a.closing.nodes ? a.closing.nodes[a.nodeId] : null;
+    }
     const script = scriptFor(a.counselor, a.sessionIndex);
     return script.nodes[a.nodeId];
   }
@@ -143,7 +157,9 @@
     // 상담실은 예약 5분 전부터 입장할 수 있다
     if (S().minutes < ap.start - Chat.EARLY_ENTRY) return { ok: false, reason: "early", wait: ap.start - Chat.EARLY_ENTRY - S().minutes };
     if (S().minutes < ap.start) return { ok: true, early: ap.start - S().minutes };
-    return { ok: true };
+    if (S().minutes > ap.start + State.LATE_LIMIT) return { ok: false, reason: "missed" };
+    const late = S().minutes - ap.start;
+    return late >= 10 ? { ok: true, late } : { ok: true };
   };
 
   Chat.start = function (apptId) {
@@ -155,15 +171,23 @@
     if (early) S().minutes = ap.start;
     const idx = sessionIndexFor(ap.counselorId);
     const script = scriptFor(ap.counselorId, idx);
+    // 평소보다 늦은 시각의 상담: 지난 상담들보다 한 시간 넘게 늦게 시작하면 표시해 둔다 (대사·메일 조건)
+    const prevStarts = S().sessionsDone.filter(r => r.counselor === ap.counselorId).map(r => r.start);
+    if (prevStarts.length && S().minutes >= Math.max.apply(null, prevStarts) + 60) setF(ap.counselorId, "late_start_" + idx);
     S().active = {
-      counselor: ap.counselorId, apptId, sessionIndex: idx,
+      counselor: ap.counselorId, apptId, sessionIndex: idx, chainTo: chainFor(ap.counselorId, idx),
       nodeId: script.start, lineIdx: 0, entered: false, waiting: false,
       startMinute: S().minutes,
-      transcript: (early ? [{ who: "sys", key: "chat.waitedEarly", vars: { n: early } }] : []).concat([{ who: "sys", key: "chat.started" }])
+      transcript: (early ? [{ who: "sys", key: "chat.waitedEarly", vars: { n: early } }] : [])
+        .concat([{ who: "sys", key: can.late ? "chat.startedLate" : "chat.started", vars: can.late ? { n: can.late } : undefined }])
+        .concat(can.late ? [{ who: "c", text: t("late." + ap.counselorId) }] : [])
     };
+    // 지난 연락에 대한 한마디, 찾은 어긋남을 꺼낼 기회 (between.js)
+    const pre = window.Between ? window.Between.preFor(ap.counselorId, script.start) : null;
+    if (pre) S().active.pre = pre;
     Chat.lastEnded = null;
     State.touch();
-    enter(script.start);
+    enter(pre ? "__pre" : script.start);
     return true;
   };
 
@@ -212,23 +236,32 @@
     const text = fillText(ln.text);
     let delay = typeof ln.pause === "number"
       ? ln.pause
-      : Math.min(2200, 600 + text.length * 22) + (a.counselor === "adrian" && State.stage("adrian") >= 2 ? 900 : 0);
+      : Math.min(5200, 1400 + text.length * 48) + (a.counselor === "adrian" && State.stage("adrian") >= 2 ? 900 : 0);
     delay *= Chat.speed;
 
+    clearTimeout(timer);
+    // 앞 줄을 읽을 틈: 상담사가 바로 다음 줄을 치기 시작하지 않는다
+    const gap = (a.lineIdx > 0 ? 1100 : 500) * Chat.speed;
+    timer = setTimeout(() => {
+    const now = active();
+    if (!now) return;
+    // 상담사가 입력하기 시작하면 바로 1분이 흐른다 (치는 동안에도 시계가 움직인다)
+    if (!now.typingCharged) { State.addMinutes(1); now.typingCharged = true; State.touch(); }
     Chat.typing = true;
     notify();
-    clearTimeout(timer);
     timer = setTimeout(() => {
       const cur = active();
       if (!cur) return;
       Chat.typing = false;
       cur.transcript.push({ who: "c", text });
-      State.addMinutes(text.length > 60 ? 2 : 1);   // 상담사가 한 줄 칠 때마다 시간이 흐른다 (긴 줄은 2분)
+      if (text.length > 60) State.addMinutes(1);    // 긴 줄은 다 치고 나서 1분이 더 흐른다
+      cur.typingCharged = false;
       cur.lineIdx += 1;
       State.touch();
       notify();
       playNext();
     }, delay);
+    }, gap);
   }
 
   function afterLines(a, node) {
@@ -295,9 +328,23 @@
     clearTimeout(timer);
     Chat.typing = false;
     const node = currentNode(a) || {};
+    const s0 = S();
+    // 5회차가 끝나면 같은 상담 안에서 6회차로 이어진다. 5회차의 메모·메일·양식은 여기서 먼저 처리한다.
+    if (!a.closing && a.chainTo != null && !a.chained) {
+      const md0 = (node.memos || []).find(m => check(m.cond, a.counselor));
+      a.memos = md0 ? [md0.text] : [];
+      deliverAfter(a, a.sessionIndex, "sess-" + (s0.sessionsDone.length + 1) + "-a", s0.minutes);
+      a.chained = true;
+      a.sessionIndex = a.chainTo;
+      a.transcript.push({ who: "sys", key: "chat.continued" });
+      a.entered = false;
+      State.touch();
+      enter(scriptFor(a.counselor, a.sessionIndex).start);
+      return;
+    }
     if (!a.closing) {
       const md = (node.memos || []).find(m => check(m.cond, a.counselor));
-      a.endMemo = md ? md.text : "";
+      a.endMemo = (a.memos || []).concat(md ? [md.text] : []).join("\n");
       if (closingOk(a)) {
         a.closing = buildClosing(a);
         a.entered = false;
@@ -319,21 +366,25 @@
     });
     const ap = s.appointments.find(x => x.id === a.apptId);
     if (ap) ap.done = true;
-    // 이 상담이 끝나면 배정되는 작성 양식
-    (window.FORMS || []).filter(f => f.counselor === a.counselor && f.after === a.sessionIndex)
-      .forEach(f => State.assignForm(f.id));
-    // 상담 요약 메일이 메일함으로 온다
-    const M = window.MAILS && window.MAILS[a.counselor] && window.MAILS[a.counselor][a.sessionIndex];
-    if (M && M.subject) {
-      s.mails = s.mails || [];
-      s.mails.push({ id: "mail-" + id, counselor: a.counselor, idx: a.sessionIndex, day: s.day, minute: end, read: false });
-      s.notifications.push({ id: "mail-" + id, textKey: "notify.mail", timeKey: "notify.now",
-        vars: { name: window.Names.display(a.counselor) }, read: false });
-    }
+    deliverAfter(a, a.sessionIndex, id, end);
     s.active = null;
     Chat.lastEnded = id;
     State.touch();
     notify();
+  }
+
+  // 회차가 끝난 뒤: 그 회차에 묶인 작성 양식을 배정하고, 상담 요약 메일을 메일함으로 보낸다
+  function deliverAfter(a, idx, id, minute) {
+    const s = S();
+    (window.FORMS || []).filter(f => f.counselor === a.counselor && f.after === idx)
+      .forEach(f => State.assignForm(f.id));
+    const M = window.MAILS && window.MAILS[a.counselor] && window.MAILS[a.counselor][idx];
+    if (M && M.subject) {
+      s.mails = s.mails || [];
+      s.mails.push({ id: "mail-" + id, counselor: a.counselor, idx, day: s.day, minute, read: false });
+      s.notifications.push({ id: "mail-" + id, textKey: "notify.mail", timeKey: "notify.now",
+        vars: { name: window.Names.display(a.counselor) }, read: false });
+    }
   }
 
   // ---------- 저장 후 불러왔을 때 이어서 진행 ----------

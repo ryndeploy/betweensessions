@@ -125,8 +125,25 @@
   const subs = [];
   const dayHooks = [];
 
+  // 예약 시각에서 30분이 지나도록 입장하지 않은 오늘 상담은 놓친 것으로 처리한다
+  const LATE_LIMIT = 30;
+  function expireLate() {
+    if (!s.appointments || (s.active && !s.active.ended)) return;
+    const gone = s.appointments.filter(a => !a.done && a.day === s.day && s.minutes > a.start + LATE_LIMIT
+      && !(s.active && s.active.apptId === a.id));
+    if (!gone.length) return;
+    s.appointments = s.appointments.filter(a => !gone.includes(a));
+    gone.forEach(a => s.notifications.push({
+      id: "missed-" + a.id, textKey: "notify.missedLate", timeKey: "notify.now",
+      vars: { name: window.Names.display(a.counselorId || "claire") }, read: false
+    }));
+  }
+
+  const tickHooks = [];   // 시간이 흐를 때마다 확인하는 훅 (낮 연락 도착 등). 정해진 조건으로만 움직인다.
   function emit() {
     checkBookWait();
+    expireLate();
+    tickHooks.forEach(fn => { try { fn(s); } catch (e) { /* 훅 오류가 화면 갱신을 막지 않게 한다 */ } });
     dirty = true;
     subs.forEach(fn => fn(s));
   }
@@ -248,7 +265,11 @@
     return s.notifications.filter(n => !n.read).length;
   }
 
+  // 상담 중에도 할 수 있는 행동 (상담 기록 다시 읽기, 예약). 나머지는 상담이 끝난 뒤에 할 수 있다. (12-25)
+  const DURING_SESSION_OK = ["reread", "book"];
+  function inSession() { return !!(s.active && !s.active.ended); }
   function canPerform(action) {
+    if (inSession() && DURING_SESSION_OK.indexOf(action.id) < 0) return false;
     return s.minutes + action.minutes <= CFG.DAY_END_MINUTES;
   }
 
@@ -272,6 +293,7 @@
   function perform(id) {
     const action = ACTIONS.find(a => a.id === id);
     if (!action) return { ok: false, reason: "unknown" };
+    if (inSession() && DURING_SESSION_OK.indexOf(action.id) < 0) return { ok: false, reason: "session" };
     if (!canPerform(action)) return { ok: false, reason: "time" };
     s.log.push({ day: s.day, minute: s.minutes, actionId: id, minutes: action.minutes });
     s.minutes += action.minutes;
@@ -288,10 +310,10 @@
   function hasBookedWith(counselorId) {
     return s.sessionsDone.some(r => r.counselor === counselorId) || s.appointments.some(a => a.counselorId === counselorId);
   }
-  function startBookWait(counselorId, minutes) {
-    s.bookWait = { counselorId, day: s.day, readyAt: s.minutes + minutes, total: minutes, queue: Math.max(2, Math.round(minutes / 6)) };
-    s.waitedToday = s.waitedToday || {};
-    s.waitedToday[counselorId] = s.day;
+  // pick: 플레이어가 고른 예약 시각 { day, start }. 대기가 끝났을 때 그 시각이 비어 있으면 그대로 잡는다.
+  // 대기를 끝까지 마쳐야 '오늘 기다림'으로 친다. (취소하고 다시 신청해도 대기가 다시 생긴다, 12-25)
+  function startBookWait(counselorId, minutes, pick) {
+    s.bookWait = { counselorId, day: s.day, readyAt: s.minutes + minutes, total: minutes, queue: Math.max(2, Math.round(minutes / 6)), pick: pick || null };
     emit();
   }
   function cancelBookWait() { s.bookWait = null; emit(); }
@@ -317,7 +339,12 @@
     if (w.day !== s.day) { s.bookWait = null; return; }
     if (s.minutes < w.readyAt) return;
     s.bookWait = null;
-    const sl = nextSlot(w.counselorId);
+    s.waitedToday = s.waitedToday || {};
+    s.waitedToday[w.counselorId] = s.day;
+    // 고른 시각이 아직 비어 있으면 그 시각으로, 아니면 가장 가까운 빈 시각으로 잡는다
+    const p = w.pick;
+    const pickFree = p && works(w.counselorId, p.day) && !dayTaken(p.day) && (p.day > s.day || p.start >= s.minutes + 30);
+    const sl = pickFree ? { day: p.day, start: p.start } : nextSlot(w.counselorId);
     const name = window.Names.display(w.counselorId);
     if (!sl) {
       s.notifications.push({ id: "wait-fail-" + s.day + "-" + w.counselorId, textKey: "notify.waitFail", timeKey: "notify.now", vars: { name }, read: false });
@@ -347,6 +374,7 @@
   function saveFormDraft(id, answers) {
     const st = formState(id);
     if (!st) return { ok: false };
+    if (inSession()) return { ok: false, reason: "session" };
     if (s.minutes + 1 > CFG.DAY_END_MINUTES) return { ok: false, reason: "time" };
     st.draft = Object.assign({}, answers);
     s.log.push({ day: s.day, minute: s.minutes, actionId: "formDraft", minutes: 1 });
@@ -358,6 +386,7 @@
     const st = formState(id), f = formDef(id);
     if (!st || !f) return { ok: false };
     if (st.answers && !f.editable) return { ok: false, reason: "locked" };
+    if (inSession()) return { ok: false, reason: "session" };
     if (s.minutes + f.minutes > CFG.DAY_END_MINUTES) return { ok: false, reason: "time" };
     st.answers = Object.assign({}, answers);
     st.draft = {};
@@ -376,6 +405,7 @@
 
   // ---------- 취침과 다음 날 ----------
   function sleep() {
+    if (inSession()) return false;   // 상담 중에는 잠들 수 없다 (12-25)
     s.history[s.day] = s.log;
     s.log = [];
     // 마지막 날 밤에는 다음 날로 넘어가지 않고 엔딩이 정해진다.
@@ -505,14 +535,14 @@
     queueWait, hasBookedWith, nextSlot, bookNext,
     formDef, formState, assignForm, saveFormDraft, submitForm, formSubmitted, pendingForms, startBookWait, cancelBookWait, waitedToday,
     weekday, dayLabel, works, workDaysFrom, lastWorkDay, dayTaken,
-    touch, addMinutes, hasFlag, setFlag, stage, setStage, bookAppointment, changeAppointment,
+    LATE_LIMIT, inSession, touch, addMinutes, hasFlag, setFlag, stage, setStage, bookAppointment, changeAppointment,
     scheduleToday, unreadCount, canPerform, pending, logsByDay,
     setReasons, hasAccount, isLoggedIn, register, login, logout,
     SLOT_COUNT, slotInfo, saveToSlot, loadFromSlot, deleteSlot,
     get dirty() { return dirty; },
     get storageOk() { return storageOk; },
     get activeSlot() { return activeSlot; },
-    perform, sleep, registerDayHook, markNotificationsRead, markAppointmentDone, reset,
+    perform, sleep, registerDayHook, registerTickHook(fn) { tickHooks.push(fn); }, markNotificationsRead, markAppointmentDone, reset,
     subscribe(fn) { subs.push(fn); }
   };
 })();
