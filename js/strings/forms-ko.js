@@ -1,0 +1,93 @@
+/* ==========================================================
+   strings/forms-ko.js : 상담사가 배정하는 작성 양식 (한국어, 번역투)
+   - counselor : 배정한 상담사
+   - after     : 그 상담사와의 몇 번째 상담(0부터)이 끝나면 배정되는지
+   - minutes   : 제출에 드는 시간(분). 임시 저장은 1분.
+   - editable  : 제출한 뒤에도 고쳐 쓸 수 있는지
+   - questions : { id, q, type: "text" | "choice", options }
+   - anomaly   : 균열 이후(phase cracked) 제출된 답 하나가 바뀌어 보인다. 무작위가 아니다.
+   첫 주 질문은 평범한 상담 질문만 둔다. 사건을 직접 묻지 않는다.
+   ========================================================== */
+(function () {
+  window.FORMS = [
+    {
+      id: "emotion", counselor: "claire", after: 0, minutes: 8, editable: true,
+      title: "감정 기록",
+      desc: "기분이 크게 흔들린 순간 하나를 골라 적어 주세요. 정답은 없습니다. 적는 것 자체가 감정을 바라보는 연습입니다.",
+      questions: [
+        { id: "moment", q: "이번 주에 기분이 가장 크게 흔들린 순간은 언제였나요?", type: "text" },
+        { id: "feeling", q: "그때 가장 가까운 감정을 골라 주세요.", type: "choice", options: ["불안", "슬픔", "분노", "멍함", "죄책감", "잘 모르겠음"] },
+        { id: "level", q: "그 감정의 강도는 어느 정도였나요? (0~10)", type: "choice", options: ["0~2", "3~4", "5~6", "7~8", "9~10"] },
+        { id: "thought", q: "그 순간 머릿속에 떠오른 문장을 그대로 적어 주세요.", type: "text" }
+      ]
+    },
+    {
+      id: "sleep", counselor: "daniel", after: 0, minutes: 5, editable: false,
+      title: "수면 기록",
+      desc: "지난밤 수면을 기록합니다. 기억나는 대로가 아니라 확인할 수 있는 대로 적어 주십시오. 제출 후에는 수정할 수 없습니다.",
+      questions: [
+        { id: "bed", q: "잠자리에 누운 시각", type: "choice", options: ["오후 10시 이전", "오후 10시~자정", "자정~오전 2시", "오전 2시 이후", "모름"] },
+        { id: "wakes", q: "밤사이 깬 횟수", type: "choice", options: ["0회", "1회", "2~3회", "4회 이상", "모름"] },
+        { id: "waketime", q: "깬 시각 가운데 기억나는 것을 적어 주십시오.", type: "text" },
+        { id: "morning", q: "아침에 일어났을 때의 상태", type: "choice", options: ["개운함", "보통", "피곤함", "깬 기억이 없음"] }
+      ]
+    },
+    {
+      id: "personal", counselor: "adrian", after: 0, minutes: 12, editable: true,
+      title: "개인 과거 기록",
+      desc: "{player} 님이 어떤 시간을 지나 오셨는지 알고 싶습니다. 편한 만큼만 적어 주세요.",
+      questions: [
+        { id: "town", q: "어린 시절을 보낸 곳은 어떤 곳이었나요?", type: "text" },
+        { id: "family", q: "가족과의 관계는 지금 어떤가요?", type: "choice", options: ["가깝다", "보통이다", "멀다", "말하고 싶지 않다"] },
+        { id: "place", q: "어릴 때 자주 가던 장소가 있다면 적어 주세요.", type: "text" },
+        { id: "miss", q: "지금 가장 그리운 것은 무엇인가요?", type: "text" }
+      ]
+    },
+    {
+      id: "memory", counselor: "emily", after: 1, minutes: 10, editable: false,
+      title: "기억 기록",
+      desc: "기억이 선명한 곳과 흐린 곳을 표시합니다. 흐린 곳을 억지로 채우지 마세요. '모름'도 중요한 응답입니다. 제출 후에는 수정할 수 없습니다.",
+      questions: [
+        { id: "oldest", q: "가장 오래된, 선명한 기억은 무엇인가요?", type: "text" },
+        { id: "blur", q: "기억이 가장 흐리게 느껴지는 시기는 언제인가요?", type: "choice", options: ["없음", "최근 몇 주", "작년 가을", "어린 시절", "모름"] },
+        { id: "who", q: "그 시기에 자주 함께 있던 사람이 있다면 적어 주세요.", type: "text" },
+        { id: "body", q: "그 시기를 떠올리려 할 때 몸에서 느껴지는 반응", type: "choice", options: ["없음", "두통", "가슴 답답함", "졸림", "떠올리려 한 적이 없음"] }
+      ],
+      anomaly: { q: "blur", text: "10월 27일 화요일 밤", note: "수정됨 · 수정 기록 없음" }
+    },
+    {
+      // 상담이 비었을 때 Emily가 메일로 보내는 양식 (after: -1 → 상담 종료로는 배정되지 않는다. story.js 에서 배정)
+      id: "timeline", counselor: "emily", after: -1, minutes: 10, editable: false, stage: 4,
+      title: "시간표 재구성",
+      desc: "확실한 것과 짐작한 것을 나눠 적습니다. 다른 사람에게 들은 내용은 '들음'이라고 표시해 주세요. 빈칸은 빈칸으로 두셔도 됩니다. 제출 후에는 수정할 수 없습니다.",
+      questions: [
+        { id: "lastsure", q: "작년 가을, 날짜와 요일까지 확실하게 기억하는 마지막 날은 언제인가요?", type: "text" },
+        { id: "nextsure", q: "그다음으로 확실하게 기억하는 날은 언제인가요?", type: "text" },
+        { id: "between", q: "그 사이 기간에 대해 알고 있는 것을 적어 주세요. 들은 내용은 따로 표시해 주세요.", type: "text" },
+        { id: "source", q: "위 내용 가운데 직접 기억하는 것의 비율", type: "choice", options: ["대부분", "절반 정도", "거의 없음", "모름"] }
+      ],
+      anomaly: { q: "between", text: "비. 젖은 흙. 열쇠고리는 주머니에.", note: "수정됨 · 입력 시간 0초" }
+    },
+    {
+      id: "relationship", counselor: "adrian", after: 2, minutes: 12, editable: false,
+      title: "인간관계 기록",
+      desc: "가까웠던 사람들에 대해 적어 주세요. 지금은 연락하지 않는 사람이어도 괜찮습니다. 제출 후에는 수정할 수 없습니다.",
+      questions: [
+        { id: "close", q: "지금까지 가장 가까웠던 사람은 누구인가요?", type: "text" },
+        { id: "last", q: "그 사람과 마지막으로 연락한 때는 언제인가요?", type: "choice", options: ["최근", "몇 달 전", "1년쯤 전", "기억나지 않음"] },
+        { id: "word", q: "그 관계를 한 단어로 표현한다면?", type: "text" },
+        { id: "say", q: "그 사람에게 지금 하고 싶은 말이 있다면 적어 주세요.", type: "text" }
+      ],
+      anomaly: { q: "last", text: "읽음 오후 11:44", note: "수정됨 · 수정 기록 없음" }
+    }
+  ];
+
+  // 제출한 양식을 읽은 상담사가 다음 상담을 시작할 때 꺼내는 말 (회차는 0부터)
+  window.FORM_FOLLOWUPS = [
+    { counselor: "claire", session: 1, form: "emotion", lines: ["보내 주신 감정 기록, 잘 읽었어요.", "감정의 이름과 강도를 따로 적어 주신 덕분에 흐름이 조금 보였어요. 오늘은 그 문장에서 시작해 볼게요."] },
+    { counselor: "daniel", session: 1, form: "sleep", lines: ["제출하신 수면 기록을 확인했습니다.", "깬 시각을 적어 주신 칸을 기준으로 이야기하겠습니다. '모름'으로 적은 칸도 그대로 두겠습니다."] },
+    { counselor: "adrian", session: 1, form: "personal", lines: ["보내 주신 개인 기록을 읽었습니다.", "어릴 때 자주 가던 곳을 적어 주셨더군요. 그 칸을 한참 들여다보았습니다."] },
+    { counselor: "emily", session: 2, form: "memory", lines: ["기억 기록 양식 잘 받았습니다.", "흐리다고 표시하신 시기를 오늘 드릴 질문과 나란히 놓아 보겠습니다."] },
+    { counselor: "adrian", session: 3, form: "relationship", lines: ["인간관계 기록을 읽었습니다.", "마지막으로 연락한 때를 적는 칸에서, 저도 오래 멈춰 있었습니다."] }
+  ];
+})();

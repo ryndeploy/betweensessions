@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ko" data-phase="bright">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BETWEEN SESSIONS</title>
+  <meta name="claude:search" content="BETWEEN SESSIONS is a psychological horror game prototype presented as a bright online counseling service on a desktop-style screen. A left icon rail switches between home, sessions, surveys, journal, activity log and inventory, and a right panel shows the in-game day, clock and schedule. The player spends a day doing small tasks, then goes to sleep. Also described as a counseling-website interface game, a daily-routine psychological thriller, or a records-based horror UI.">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/story.css">
+  <link rel="stylesheet" href="css/theme-bright.css" id="theme-link">
+</head>
+<body>
+  <div class="shell">
+    <nav class="rail" id="rail" aria-label="주요 메뉴">
+      <div class="rail-logo" id="rail-logo" aria-hidden="true"></div>
+      <ul class="rail-list" id="rail-list"></ul>
+    </nav>
+
+    <div class="frame">
+      <header class="topbar">
+        <h1 class="topbar-title" id="page-title"></h1>
+        <div class="topbar-right">
+          <div class="notify-wrap">
+            <button class="icon-btn" id="notify-btn" type="button" aria-expanded="false" aria-controls="notify-panel">
+              <span id="notify-label"></span> <span class="badge" id="notify-count">0</span>
+            </button>
+            <div class="notify-panel" id="notify-panel" hidden></div>
+          </div>
+          <button class="account-btn" id="account-btn" type="button">
+            <span class="avatar" id="account-avatar" aria-hidden="true">G</span>
+            <span class="account-name" id="account-name"></span>
+          </button>
+        </div>
+      </header>
+
+      <div class="body">
+        <main class="content" id="view" tabindex="-1"></main>
+        <aside class="aside" id="aside"></aside>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/strings/ko.js"></script>
+  <script src="js/strings/story-ko.js"></script>
+  <script src="js/strings/dialogue-ko.js"></script>
+  <script src="js/strings/dialogue-ko-later.js"></script>
+  <script src="js/strings/dialogue-ko-final.js"></script>
+  <script src="js/strings/dialogue-ko-last.js"></script>
+  <script src="js/strings/forms-ko.js"></script>
+  <script src="js/strings/epilogue-ko.js"></script>
+  <script src="js/strings/dialogue-ko-detail.js"></script>
+<script src="js/strings/wren-ko.js"></script>
+  <script src="js/strings/closing-ko.js"></script>
+  <script src="js/strings/meta-ko.js"></script>
+  <script src="js/data/actions.js"></script>
+  <script src="js/data/items.js"></script>
+  <script src="js/data/people.js"></script>
+  <script src="js/data/survey.js"></script>
+  <script src="js/data/diary.js"></script>
+  <script src="js/data/memos.js"></script>
+  <script src="js/data/oldmessages.js"></script>
+  <script src="js/translit.js"></script>
+  <script src="js/names.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/story.js"></script>
+  <script src="js/sfx.js"></script>
+<script src="js/views.js"></script>
+  <script src="js/chat.js"></script>
+  <script src="js/sessions-view.js"></script>
+  <script src="js/auth-views.js"></script>
+  <script src="js/save-views.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/title.js"></script>
+</body>
+</html>

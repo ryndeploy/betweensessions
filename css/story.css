@@ -1,0 +1,468 @@
+/* ==========================================================
+   story.css : 인벤토리, 이상 현상, 엔딩 화면 스타일
+   색은 테마 변수만 쓴다. 후반 변형(data-phase="cracked")일 때만 켜지는 효과도 여기에 둔다.
+   ========================================================== */
+
+/* ---------- 인벤토리 ---------- */
+.inv-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 12px 0 14px;
+}
+.inv-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 150px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.inv-item.empty {
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  border-style: dashed;
+  background: var(--bg);
+}
+.inv-item.unknown { border-color: var(--danger); }
+.inv-item.selected { box-shadow: 0 0 0 2px var(--accent) inset; }
+.inv-name { font-weight: 700; }
+.inv-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.inv-item .btn { margin-top: auto; align-self: flex-start; }
+.btn.small { padding: 4px 10px; font-size: 15px; }
+.tag.warn { color: var(--danger); border: 1px solid var(--danger); background: transparent; }
+
+/* 보조 패널 미니 인벤토리 */
+.mini-slot.filled {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px;
+  border-style: solid;
+  font-size: 12px;
+  line-height: 1.2;
+  text-align: center;
+  color: var(--text);
+  background: var(--surface);
+  overflow: hidden;
+}
+.mini-slot.filled.unknown { border-color: var(--danger); color: var(--danger); }
+
+/* 보조 패널 상태 표시 */
+.status-dot.check { background: #d9a441; }
+.status-dot.broken { background: var(--danger); }
+
+/* ---------- 쓴 적 없는 메모 ---------- */
+.note.anomaly {
+  transform: rotate(-1.2deg);
+  border-style: dashed;
+  border-color: var(--danger);
+}
+.note.anomaly p {
+  font-family: "Nanum Pen Script", "Segoe Print", cursive;
+  font-size: 21px;
+  letter-spacing: .02em;
+}
+
+/* ---------- 활동 기록의 빈 시간 ---------- */
+.ghost-row td { color: var(--danger); font-style: italic; }
+
+/* ---------- 엔딩 ---------- */
+.ending { padding: 36px 40px; }
+.ending-title { font-size: 35px; margin: 6px 0 22px; }
+.ending-body p { font-size: 20px; line-height: 1.9; margin: 0 0 12px; max-width: 46em; }
+.ending-noticed .ending-body p:nth-child(3) { padding-left: 14px; border-left: 3px solid var(--danger); }
+.ending-noticed .ending-body p:last-child::after,
+.ending-face .ending-body p:last-child::after {
+  content: "▍";
+  margin-left: 4px;
+  animation: bs-blink 1s steps(1) infinite;
+}
+@keyframes bs-blink { 50% { opacity: 0; } }
+
+/* ---------- 후반 변형에서만 켜지는 효과 ---------- */
+/* 화면 위를 가로지르는 가는 금. 클릭은 그대로 아래로 지나간다. */
+html[data-phase="cracked"] .shell::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 50;
+  opacity: .55;
+  background:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 900' preserveAspectRatio='none'><path d='M1440 64 L1310 120 L1262 108 L1180 186 L1196 214 L1090 300 L1012 296 L944 372' fill='none' stroke='%23555' stroke-width='1.2'/><path d='M1262 108 L1240 60 L1252 0' fill='none' stroke='%23555' stroke-width='.8'/><path d='M1090 300 L1110 360 L1072 430' fill='none' stroke='%23555' stroke-width='.7'/><path d='M0 760 L86 742 L130 790 L214 776' fill='none' stroke='%23555' stroke-width='.9'/></svg>") no-repeat;
+  background-size: 100% 100%;
+}
+/* 제목이 아주 가끔 어긋난다 (일정한 주기, 무작위 아님) */
+html[data-phase="cracked"] .topbar-title { animation: bs-shift 9s steps(1) infinite; }
+@keyframes bs-shift {
+  0%, 96% { transform: none; text-shadow: none; }
+  97% { transform: translateX(2px); text-shadow: -2px 0 var(--danger); }
+  98% { transform: translateX(-1px); text-shadow: 1px 0 var(--accent); }
+}
+html[data-phase="cracked"] .rail-logo { letter-spacing: .3em; opacity: .7; }
+html[data-phase="cracked"] .panel { box-shadow: none; }
+
+/* ---------- Elliot과의 옛 메시지 ---------- */
+.om-list { display: flex; flex-direction: column; gap: 18px; }
+.om-thread { border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+.om-thread.new { border-color: var(--accent); }
+.om-date { font-size: 15px; color: var(--muted); margin-bottom: 8px; }
+html[data-phase="cracked"] .om-thread .msg.them p { filter: blur(.2px); letter-spacing: .02em; }
+
+/* 메일함 */
+.mail-list { display: flex; flex-direction: column; gap: 10px; }
+.mail-item { border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; }
+.mail-item.new { border-color: var(--accent); }
+.mail-item summary { cursor: pointer; display: grid; grid-template-columns: 130px 1fr auto; gap: 10px; align-items: baseline; }
+.mail-from { font-weight: 600; }
+.mail-body { margin-top: 10px; border-top: 1px solid var(--border); padding-top: 10px; line-height: 1.7; }
+.mail-sign { text-align: right; color: var(--muted, #64748b); }
+
+/* 작성 양식 */
+.form-list { display: flex; flex-direction: column; gap: 8px; }
+.form-row { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; align-items: center; text-align: left;
+  border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; background: transparent; cursor: pointer; font: inherit; color: inherit; }
+.form-row.on { border-color: var(--accent); }
+.form-title { font-weight: 600; }
+.form-detail { margin-top: 16px; border-top: 1px solid var(--border); padding-top: 14px; }
+.form-q { margin: 12px 0; }
+.form-qtext { margin: 0 0 6px; font-weight: 600; }
+.form-q textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 8px; border: 1px solid var(--border); border-radius: 8px; }
+.form-choices { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.form-answer { margin: 0; padding: 8px 10px; background: var(--bg, #f5f8fb); border-radius: 8px; }
+.form-anomaly { display: inline-block; margin-top: 4px; font-size: 15px; color: #b4232c; }
+
+/* 진실 결말 */
+.epi-log { display: flex; flex-direction: column; gap: 8px; max-height: 60vh; overflow-y: auto; padding: 4px 2px 12px; }
+.epi-line { display: flex; flex-direction: column; max-width: 80%; }
+.epi-me { align-self: flex-end; text-align: right; }
+.epi-them { align-self: flex-start; }
+.epi-who { font-size: 15px; color: var(--muted, #6b7785); }
+.epi-text { padding: 8px 12px; border-radius: 12px; border: 1px solid var(--border); }
+.epi-me .epi-text { background: var(--accent-soft, #e8f0fb); }
+.epi-typed { display: block; font-size: 15px; opacity: .55; margin-bottom: 2px; }
+.epi-sys { text-align: center; font-size: 15px; color: var(--muted, #6b7785); margin: 6px 0; }
+.epi-note { font-size: 15px; font-style: italic; color: #b4232c; margin: 4px 0; }
+.epi-ctl { margin-top: 12px; }
+.epi-doc p { line-height: 1.7; }
+
+.epi-letter { font-family: Georgia, "Nanum Myeongjo", serif; padding: 14px 18px; border: 1px solid var(--border); border-radius: 6px; margin: 10px 0; }
+.epi-letter2 { font-family: "Courier New", monospace; transform: rotate(-0.4deg); }
+.epi-sign s { opacity: .6; }
+.epi-reading { border-left: 3px solid var(--border); padding-left: 12px; margin: 14px 0; }
+.epi-last { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--border); }
+
+/* ---------- 렌의 흔적: 바뀌어 입력되는 문장 ---------- */
+.chat-field.wren .typed,
+.epi-input.wren .epi-input-text { color: var(--danger, #c0392b); letter-spacing: .02em; }
+.epi-input { min-height: 40px; margin: 0 0 10px; padding: 9px 14px; border: 1px solid var(--border); border-radius: 20px; background: var(--surface, transparent); }
+.epi-input-text { white-space: pre-wrap; }
+.epi-input-text:empty::before { content: "\00a0"; }
+
+/* ---------- 글자 흔들림 ---------- */
+.glitch { position: relative; display: inline-block; }
+p.glitch, h2.glitch { display: block; }
+.glitch::before, .glitch::after {
+  content: attr(data-text); position: absolute; left: 0; top: 0; width: 100%;
+  overflow: hidden; pointer-events: none; opacity: .75;
+}
+.glitch::before { color: #d9485f; animation: glitch-a 2.8s infinite steps(1); clip-path: inset(0 0 60% 0); }
+.glitch::after  { color: #3fa7c9; animation: glitch-b 3.4s infinite steps(1); clip-path: inset(55% 0 0 0); }
+@keyframes glitch-a { 0%, 88%, 100% { transform: none; opacity: 0; } 89% { transform: translate(-2px, -1px); opacity: .8; } 93% { transform: translate(2px, 0); opacity: .6; } }
+@keyframes glitch-b { 0%, 84%, 100% { transform: none; opacity: 0; } 85% { transform: translate(2px, 1px); opacity: .8; } 90% { transform: translate(-1px, 0); opacity: .6; } }
+@media (prefers-reduced-motion: reduce) { .glitch::before, .glitch::after { animation: none; opacity: 0; } }
+
+/* ---------- 교도소 장면: 검은 화면과 실루엣 ---------- */
+.epi-prison { background: #000 !important; color: #d8d8d8; border-color: #1a1a1a !important; }
+.epi-prison .muted, .epi-prison .epi-who, .epi-prison .epi-sys, .epi-prison .epi-note { color: #8a8a8a !important; }
+.epi-prison h2 { color: #eee; }
+.epi-prison .epi-line .epi-text { background: #111 !important; color: #ddd; }
+.epi-prison .epi-input { background: #0b0b0b; border-color: #222; }
+.epi-prison .btn { background: #111; color: #ddd; border-color: #333; }
+.prison-sil { display: block; width: 100%; max-height: 220px; margin: -4px 0 14px; border-radius: 8px; }
+.epi-end { text-align: center; margin-top: 24px; letter-spacing: .12em; }
+.epi-bare p { font-size: 1.3rem; line-height: 1.9; }
+
+/* ---------- 타이틀 화면 (상담 사이트 첫 화면) ---------- */
+body.title-open { overflow: hidden; }
+#title-screen {
+  position: absolute; inset: 0; z-index: 1000;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+  background: linear-gradient(180deg, #f5f8fb 0%, #e9f0f7 100%);
+  color: #1f2d3d; font-family: inherit; overflow: auto; padding: 40px 24px 72px;
+  box-sizing: border-box;
+}
+/* 카드만 가운데: 아래 안내문은 화면 바닥에 따로 두고, 카드가 커져도 위가 잘리지 않게 margin:auto로 세운다 */
+#title-screen > .ttl-card { margin: auto 0; flex-shrink: 0; }
+#title-screen > .ttl-foot { position: absolute; left: 0; right: 0; bottom: 26px; margin: 0; text-align: center; }
+#title-screen[hidden] { display: none; }
+.ttl-card {
+  width: 980px; max-height: 940px; box-sizing: border-box; overflow: auto; background: #fff; border: 1px solid #dbe4ee; border-radius: 14px;
+  padding: 64px 72px; box-shadow: 0 10px 40px rgba(31, 45, 61, .08); text-align: center;
+}
+.ttl-notice, .ttl-records, .ttl-credits { text-align: left; }
+.ttl-logo-wrap { position: relative; display: inline-block; }
+.ttl-logo { font-size: 74px; letter-spacing: .14em; margin: 0; color: #2b4a6f; font-weight: 700; }
+.ttl-trace {
+  position: absolute; right: -18px; bottom: -14px; font-size: 22px; color: #8a2b2b;
+  opacity: .22; transform: rotate(-6deg); letter-spacing: .2em; pointer-events: none;
+}
+.ttl-sub { color: #5b6b7d; margin: 14px 0 30px; font-size: 24px; }
+.ttl-menu { display: flex; flex-direction: column; gap: 14px; max-width: 420px; margin: 0 auto; }
+.ttl-btn {
+  font: inherit; font-size: 26px; padding: 16px 24px; border-radius: 8px; cursor: pointer;
+  border: 1px solid #c9d6e4; background: #fff; color: #1f2d3d;
+}
+.ttl-btn:hover:not([disabled]) { border-color: #3a7bd5; }
+.ttl-btn.primary { background: #3a7bd5; border-color: #3a7bd5; color: #fff; }
+.ttl-btn.danger { background: #8a2b2b; border-color: #8a2b2b; color: #fff; }
+.ttl-btn.quiet { color: #7a8796; }
+.ttl-btn[disabled] { opacity: .5; cursor: default; }
+.ttl-btn:focus-visible, .ttl-sound:focus-visible { outline: 2px solid #3a7bd5; outline-offset: 2px; }
+.ttl-sound { margin-top: 22px; background: none; border: 0; color: #5b6b7d; font: inherit; font-size: 22px; cursor: pointer; text-decoration: underline; }
+.ttl-h { margin: 0 0 16px; font-size: 34px; color: #2b4a6f; }
+.ttl-h3 { margin: 18px 0 8px; font-size: 24px; color: #5b6b7d; font-weight: 600; }
+.ttl-lead { color: #5b6b7d; font-size: 22px; margin: 0 0 6px; }
+.ttl-text p { line-height: 1.7; margin: 0 0 10px; font-size: 24px; }
+.ttl-row { display: flex; gap: 10px; margin-top: 22px; flex-wrap: wrap; }
+.ttl-chips { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.ttl-chips li { font-size: 22px; padding: 5px 10px; border-radius: 999px; background: #eef2f6; color: #9aa6b2; }
+.ttl-chips li.on { background: #e8f0fb; color: #2b4a6f; }
+.ttl-table { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 22px; }
+.ttl-table td { padding: 7px 0; border-bottom: 1px solid #eef2f6; }
+.ttl-table td:last-child { text-align: right; color: #2b4a6f; }
+.ttl-credits { text-align: center; }
+.ttl-credits p { margin: 0; line-height: 1.8; font-size: 24px; }
+.ttl-credits p.gap { height: 12px; }
+.ttl-foot { margin-top: 18px; font-size: 20px; color: #8a97a5; }
+.guide-panel { border-left: 3px solid var(--accent); }
+.guide-line { margin: 0 0 8px; line-height: 1.65; }
+.replay-note { font-size: 16px; color: var(--muted, #6b7785); background: var(--accent-soft); padding: 8px 12px; border-radius: 6px; }
+
+/* ---------- 잠자기 암전 ---------- */
+.night {
+  position: absolute; inset: 0; z-index: 900; background: #000; opacity: 0;
+  transition: opacity 1.2s ease; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  pointer-events: all; cursor: default;
+}
+.night.on { opacity: 1; }
+.night-day {
+  color: #c9d1da; font-size: 28px; letter-spacing: .2em; opacity: 0; transition: opacity .7s ease; margin: 0;
+}
+.night-day.show { opacity: .85; }
+.night-cracked .night-day { color: #a9a9a4; }
+.night-wren {
+  position: absolute; color: #d9d6cf; font-size: 22px; letter-spacing: .12em; margin: 0;
+  text-shadow: 1px 0 rgba(170, 40, 40, .6), -1px 0 rgba(40, 90, 170, .5);
+}
+.overnight-list { list-style: none; margin: 0; padding: 0; }
+.overnight-list li { padding: 6px 0; border-bottom: 1px solid var(--line, #e3e8ee); }
+.overnight-list li:last-child { border-bottom: 0; }
+/* 저장 칸: 균열 이후에 저장한 칸은 색이 조금 빠져 보인다 */
+.slot-card.slot-cracked { filter: grayscale(.55); }
+/* 지난 상담 기록 속 바뀌어 보내진 답: 아주 조금 다른 글씨 */
+.msg.me.wren-past p { letter-spacing: .04em; text-shadow: .6px 0 rgba(160, 40, 40, .28); }
+/* 한글 줄바꿈: 단어 중간에서 끊지 않고, 마지막 줄에 한두 글자만 남지 않게 */
+body, .ttl-card { word-break: keep-all; overflow-wrap: break-word; }
+p, li, .ttl-text p { text-wrap: pretty; }
+.ttl-code { width: 100%; box-sizing: border-box; font: 14px/1.4 ui-monospace, Menlo, Consolas, monospace; padding: 10px; border: 1px solid #c9d6e4; border-radius: 8px; resize: vertical; margin-top: 6px; }
+.ttl-msg { margin-top: 16px; color: #2b4a6f; font-size: 20px; }
+.ttl-btn-sub { display: block; font-size: 17px; opacity: .75; margin-top: 2px; }
+
+/* 타이틀 불러오기: 저장 칸 4개 (빈 칸도 같은 크기) */
+.ttl-slots { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 18px; text-align: left; }
+.ttl-slot { height: 230px; box-sizing: border-box; display: flex; flex-direction: column; border: 1px solid #dbe4ee; border-radius: 10px; padding: 16px 18px; }
+.ttl-slot.empty { background: #f7f9fb; }
+.ttl-slot-title { font-size: 18px; color: #7a8796; margin-bottom: 6px; }
+.ttl-slot-body { flex: 1; }
+.ttl-slot-main { font-size: 24px; color: #1f2d3d; margin-bottom: 4px; }
+.ttl-slot-empty { color: #9aa6b2; }
+.ttl-slot-sub { font-size: 18px; color: #6b7785; }
+.ttl-slot .ttl-btn { font-size: 22px; padding: 10px 18px; }
+.ttl-load .ttl-h3, .ttl-load .ttl-lead { text-align: left; }
+.ttl-codelinks { display: flex; justify-content: center; gap: 10px; align-items: center; color: #9aa6b2; font-size: 18px; margin: 4px 0 8px; }
+.ttl-link { background: none; border: 0; padding: 2px 4px; font: inherit; font-size: 18px; color: #7a8796; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.ttl-link[aria-pressed="true"] { color: #2b4a6f; }
+.ttl-small { font-size: 18px; color: #6b7785; margin: 6px 0 0; text-align: left; }
+
+/* 비밀번호 보기 눈 버튼 */
+.pw-wrap { position: relative; }
+.pw-wrap input { padding-right: 46px; }
+.pw-eye { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 36px; height: 36px; display: grid; place-items: center; background: none; border: 0; border-radius: 6px; color: #7a8796; cursor: pointer; }
+.pw-eye:hover { color: #2b4a6f; }
+.pw-eye:focus-visible { outline: 2px solid #3a7bd5; outline-offset: 1px; }
+.pw-eye .eye-slash { display: none; }
+.pw-eye[aria-pressed="true"] .eye-slash { display: inline; }
+.pw-eye[aria-pressed="true"] { color: #2b4a6f; }
+/* 회원가입: 한 화면에 들어오게 넓은 카드에 두 줄로 */
+.auth-card:has(#signup-form) { width: 780px; }
+.su-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 24px; align-items: start; }
+/* 상담 신청서: 한 화면에 들어오게 넓은 카드에 세 줄로 */
+.auth-card:has(#intake-form) { width: 1120px; }
+#intake-form .reasons { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 18px; padding: 14px 16px; }
+#intake-form .reasons legend { grid-column: 1 / -1; }
+#intake-form .reason-item { margin: 0; }
+#intake-form .reason-desc { font-size: 15px; line-height: 1.4; }
+/* 첫날 안내: 홈 화면 가운데에 단독으로 */
+.guide-only { min-height: 880px; display: grid; place-items: center; padding: 24px 0; }
+.guide-only .guide-panel { width: 860px; max-width: 100%; margin: 0; padding: 36px 44px; }
+.guide-only .guide-line { font-size: 20px; line-height: 1.75; margin: 0 0 12px; }
+.guide-only .guide-ok-row { text-align: center; margin: 24px 0 0; }
+.guide-only .guide-ok-row .btn { font-size: 20px; padding: 12px 40px; }
+/* 저장하지 않은 진행이 있으면 왼쪽 바 '저장' 아이콘 오른쪽 위에 빨간 점 */
+.rail-link { position: relative; }
+.rail-link .unsaved-dot { position: absolute; top: 8px; right: 14px; margin: 0; width: 10px; height: 10px; }
+.rail-link .unsaved-dot[hidden] { display: none; }
+/* 상담사 이름 옆 요일 아이콘 */
+.cn-name { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.cn-days { display: inline-flex; gap: 4px; }
+.cn-day { display: inline-grid; place-items: center; min-width: 28px; height: 28px; padding: 0 4px; box-sizing: border-box; border-radius: 50%; background: var(--accent-soft, #e8f0fb); color: var(--accent, #3a7bd5); font-size: 15px; font-weight: 700; }
+/* 저장 결과 문구: 화면 위쪽에 끼어들어 칸을 밀지 않게, 화면 아래에 잠깐 띄운다 (.shell 안의 고정 위치) */
+.save-toast {
+  position: fixed; left: 50%; bottom: 40px; transform: translateX(-50%); z-index: 800;
+  background: #1f2d3d; color: #fff; font-size: 18px; padding: 12px 26px; border-radius: 999px;
+  box-shadow: 0 6px 24px rgba(0,0,0,.18); pointer-events: none;
+  animation: saveToast 2.6s ease forwards;
+}
+@keyframes saveToast { 0% { opacity: 0; transform: translate(-50%, 10px); } 10%, 80% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; } }
+/* 일정: '상담 예약' 아래 줄에 상담사 이름, 다른 날 예약은 시각 위에 날짜 */
+.schedule-name { display: flex; flex-direction: column; gap: 2px; color: var(--muted, #6b7785); font-size: .92em; }
+.schedule-who { color: var(--text, #1f2d3d); font-weight: 700; font-size: 1.08em; }
+.schedule-time { display: flex; flex-direction: column; }
+.schedule-day { font-size: 13px; font-weight: 600; color: var(--muted, #6b7785); }
+/* 예약 상자: 시간 변경과 상담 시작 버튼 나란히 */
+.appt-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.appt-actions .btn[aria-pressed="true"] { border-color: var(--accent, #3a7bd5); background: var(--accent-soft, #e8f0fb); }
+/* 상담사 칸: 위아래 여백과 줄 사이를 넉넉하게 */
+.cn-list { gap: 12px; }
+.cn-card { padding: 16px 18px; gap: 8px; line-height: 1.45; }
+.cn-card .cn-spec { line-height: 1.5; }
+.cn-card .tag { align-self: flex-start; margin-top: 2px; }
+.rec-item { padding: 12px 16px; gap: 4px; line-height: 1.45; }
+/* 오늘의 일정: 가로로 길게 벌어지지 않게 내용만큼, 위아래는 넉넉하게 */
+.schedule-list:not(.compact) { align-items: flex-start; }
+.schedule-list:not(.compact) .schedule-item { width: auto; min-width: 380px; max-width: 560px; padding: 14px 20px; gap: 20px; line-height: 1.45; }
+.schedule-list:not(.compact) .schedule-name { flex: 0 1 auto; }
+.schedule-list:not(.compact) .schedule-item .tag { margin-left: auto; }
+.schedule-list.compact .schedule-item { padding: 12px 14px; line-height: 1.45; }
+.schedule-list .schedule-name { gap: 4px; }
+/* 지금 할 수 있는 활동: 두 줄짜리 이름에 맞춰 모든 칸을 같은 높이로 */
+.action-grid { grid-auto-rows: 1fr; gap: 10px; }
+.action-btn { height: 100%; min-height: 76px; box-sizing: border-box; padding: 12px 16px; line-height: 1.4; }
+.action-btn .action-min { flex-shrink: 0; white-space: nowrap; }
+/* 경과 안내: 오른쪽 바 맨 아래, 높이를 항상 비워 둬서 위 칸들이 움직이지 않는다 */
+.aside-passed { margin: auto 0 0; padding-top: 10px; height: 44px; box-sizing: border-box; font-size: 15px; color: var(--muted, #8a8f98); line-height: 1.4; text-align: center; }
+.aside-passed span { display: block; animation: asidePassed .3s ease; }
+@keyframes asidePassed { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+/* 저장 화면 상태 문구: 저장/미저장이 바뀌어도 크기·위치 고정, 색만 바뀐다 */
+.save-status { margin: 0 0 12px; font-size: 16px; line-height: 1.5; min-height: 24px; font-weight: 400; color: var(--muted, #6b7785); }
+.save-status.dirty { color: var(--danger, #d9534f); }
+/* 타이틀 화면도 게임 화면과 같은 1920×1080 무대에 맞춰 함께 축소·확대된다 */
+#title-screen {
+  inset: auto; width: 1920px; height: 1080px; left: 50%; top: 50%;
+  position: fixed; transform: translate(-50%, -50%) scale(var(--stage-scale, 1)); transform-origin: center center;
+  overflow: hidden;
+}
+/* 타이틀 글자·칸 전체 축소 (PC에서 크게 보이던 문제) */
+.ttl-card { width: 820px; max-height: 900px; padding: 48px 56px; }
+.ttl-logo { font-size: 56px; }
+.ttl-sub { font-size: 19px; margin: 10px 0 24px; }
+.ttl-menu { max-width: 340px; gap: 10px; }
+.ttl-btn { font-size: 20px; padding: 12px 20px; }
+.ttl-sound { font-size: 17px; margin-top: 16px; }
+.ttl-h { font-size: 27px; margin-bottom: 12px; }
+.ttl-h3 { font-size: 19px; }
+.ttl-lead { font-size: 17px; }
+.ttl-text p { font-size: 18px; }
+.ttl-chips li { font-size: 17px; }
+.ttl-table { font-size: 17px; }
+.ttl-credits p { font-size: 18px; }
+#title-screen > .ttl-foot, .ttl-foot { font-size: 16px; }
+.ttl-msg { font-size: 16px; }
+.ttl-btn-sub { font-size: 14px; }
+.ttl-slot { height: 190px; padding: 14px 16px; }
+.ttl-slot-title { font-size: 15px; }
+.ttl-slot-main { font-size: 19px; }
+.ttl-slot-sub { font-size: 15px; }
+.ttl-slot .ttl-btn { font-size: 17px; padding: 8px 14px; }
+.ttl-codelinks { font-size: 15px; }
+/* 상담실: 대화창이 가운데 칸을 위아래로 꽉 채운다 (본문 높이 1024 - 여백 48) */
+.sess-main > .panel.chat { height: 976px; box-sizing: border-box; display: flex; flex-direction: column; margin: 0; }
+.sess-main > .panel.chat .chat-log { flex: 1; max-height: none; min-height: 0; }
+.sess-main > .panel.chat .chat-input { flex-shrink: 0; }
+/* 선택지: 입력창 바로 위로 떠오르는 고정 팝업. 대화창 크기는 그대로 유지된다 */
+.sess-main > .panel.chat .chat-input { position: relative; }
+.sess-main > .panel.chat .chat-pick {
+  position: absolute; left: 0; right: 0; bottom: calc(100% + 8px); z-index: 5;
+  box-shadow: 0 -6px 24px rgba(31, 45, 61, .14); animation: pickUp .18s ease;
+}
+.sess-main > .panel.chat .chat-pick[hidden] { display: none; }
+@keyframes pickUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.sess-main > .panel.chat .panel-head { flex-shrink: 0; }
+.sess-main > .panel.chat .chat-log { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+/* 말풍선: 글자 양에 맞춰 크기가 바뀌고, 넘치면 자연스럽게 줄이 바뀐다 */
+.chat-log .msg.them { align-self: flex-start; align-items: flex-start; }
+.chat-log .msg { max-width: 72%; }
+.chat-log .msg p { width: fit-content; max-width: 100%; white-space: pre-wrap; word-break: keep-all; overflow-wrap: anywhere; }
+/* 말풍선 한 줄은 최대 32자 정도까지, 넘으면 줄바꿈 (말풍선 폭은 가장 긴 줄에 맞춰 줄어든다) */
+.chat-log .msg { max-width: 72%; }
+.chat-log .msg p { max-width: 34em; box-sizing: border-box; text-wrap: pretty; }
+/* 화면 틀: 창 크기를 따라 16:9 비율로 늘고 줄어든다.
+   안의 아이콘·글자·칸은 배율 없이 항상 같은 픽셀 크기(고정값)로 그린다 */
+:root { --stage-w: min(100vw, calc(100vh * 16 / 9)); --stage-h: min(100vh, calc(100vw * 9 / 16)); }
+.shell, #title-screen {
+  width: var(--stage-w); height: var(--stage-h);
+  left: 50%; top: 50%; transform: translate(-50%, -50%);
+}
+#title-screen { overflow: auto; }
+.sess-main > .panel.chat { height: calc(var(--stage-h) - 104px); min-height: 480px; }
+.guide-only { min-height: calc(var(--stage-h) - 104px); }
+/* 최소 크기: 창을 1280×720보다 작게 줄이면 화면은 더 줄지 않고, 잘리는 대신 스크롤로 볼 수 있다 */
+:root {
+  --stage-w: max(1280px, min(100vw, calc(100vh * 16 / 9)));
+  --stage-h: max(720px, min(100vh, calc(100vw * 9 / 16)));
+}
+html { overflow: auto; }
+body, body.title-open { min-width: 1280px; min-height: 720px; overflow: visible; position: relative; }
+#title-screen { position: absolute; }
+.shell, #title-screen { left: max(50%, 640px); top: max(50%, 360px); }
+
+
+/* ==========================================================
+   2560×1440 무대 (2026-12-24)
+   - 게임 화면 전체(.shell)를 1920×1080 좌표의 16:9 무대로 그리고,
+     창 크기에 맞춰 통째로 확대·축소한다 (배율 = min(창 너비/1920, 창 높이/1080)).
+     2560×1440 창에서 배율 1.333으로 꽉 찬다. 안의 레일·상단 바·상담창·패널·팝업도 같은 배율로 함께 바뀐다.
+   - 최소 크기와 화면 스크롤은 없다. 남는 가장자리는 검은색. 상담 대화창 안쪽 스크롤만 남긴다.
+   ========================================================== */
+:root { --stage-w: 1920px; --stage-h: 1080px; }
+html, body, body.title-open {
+  width: 100%; height: 100%; min-width: 0; min-height: 0;
+  overflow: hidden; position: static; background: #000;
+}
+.shell {
+  position: fixed; width: 1920px; height: 1080px; left: 50%; top: 50%;
+  transform: translate(-50%, -50%) scale(var(--stage-scale, 1)); transform-origin: center center;
+}
+/* 타이틀은 .shell 안에 들어가므로 무대를 그대로 덮기만 한다 (배율은 .shell이 준다) */
+#title-screen {
+  position: absolute; inset: 0; left: 0; top: 0; width: auto; height: auto;
+  transform: none; overflow: hidden; padding: 32px 24px 64px;
+}
+.sess-main > .panel.chat { height: 976px; min-height: 0; }
+.guide-only { min-height: 976px; }
+
+/* 타이틀 화면 축소 */
+.ttl-card { width: 640px; max-height: 900px; padding: 36px 44px; }
+.ttl-logo { font-size: 40px; }
+.ttl-trace { font-size: 17px; right: -14px; bottom: -11px; }
+.ttl-sub { font-size: 16px; margin: 8px 0 20px; }
+.ttl-menu { max-width: 300px; gap: 8px; }
+.ttl-btn { font-size: 17px; padding: 10px 18px; }
+.ttl-sound { font-size: 15px; margin-top: 14px; }
+/* 무대 안 높이는 창이 아니라 무대 기준 (1080의 60%) */
+.epi-log { max-height: 648px; }

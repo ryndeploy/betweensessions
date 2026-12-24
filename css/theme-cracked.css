@@ -1,0 +1,26 @@
+/* ==========================================================
+   theme-cracked.css : 후반 변형 테마
+   이야기 진행에 따라 game.setPhase('cracked')로 교체된다. (story.js 참고)
+   밝던 상담 사이트가 색이 빠지고 차갑게 가라앉은 모습. 같은 변수 이름만 덮어쓰므로 base.css는 수정하지 않는다.
+   금이 간 효과와 제목 어긋남은 story.css 의 html[data-phase="cracked"] 규칙에 있다.
+   ========================================================== */
+:root {
+  --font: "Pretendard", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+
+  --bg: #e9eaea;
+  --surface: #f4f3f0;
+  --text: #2a2a2a;
+  --muted: #7d7d7d;
+  --border: #cfd1d3;
+  --accent: #5f6f7c;
+  --accent-soft: #dfe2e4;
+
+  --rail-bg: #2f2f31;
+  --rail-fg: #a9a9a9;
+  --rail-active: #7a4b4b;
+
+  --danger: #8f3f3f;
+  --success: #6d7f72;
+
+  --radius: 6px;
+}

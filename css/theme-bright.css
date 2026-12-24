@@ -1,0 +1,23 @@
+/* ==========================================================
+   theme-bright.css : 초반 테마 (밝고 안정적인 상담 사이트 분위기)
+   ========================================================== */
+:root {
+  --font: "Pretendard", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+
+  --bg: #f5f8fb;
+  --surface: #ffffff;
+  --text: #1f2d3d;
+  --muted: #6b7a8c;
+  --border: #e2e8f0;
+  --accent: #3a7bd5;
+  --accent-soft: #e8f0fb;
+
+  --rail-bg: #2b3a4f;
+  --rail-fg: #c9d6e5;
+  --rail-active: #3a7bd5;
+
+  --danger: #d9534f;
+  --success: #2e9e6a;
+
+  --radius: 12px;
+}

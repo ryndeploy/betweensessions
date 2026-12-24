@@ -1,0 +1,350 @@
+/* ==========================================================
+   chat.js : 상담 대화 엔진
+   - 대사 데이터(DIALOGUE)를 읽어 한 줄씩 보여 주고, 선택지를 받아 다음 노드로 진행한다.
+   - 진행 상태는 전부 State.state.active 에 있어서, 저장하고 불러오면 이어서 진행된다.
+   - 스토리 플래그와 상담사별 의심 단계(stage)를 여기서만 바꾼다.
+   - 화면(sessions-view.js)은 Chat.onUpdate 로 변화를 받아 다시 그리기만 한다.
+   ========================================================== */
+(function () {
+  "use strict";
+
+  const LOCALE = "ko";
+  const COUNSELORS = ["adrian", "claire", "daniel", "emily"];
+
+  const Chat = {
+    speed: 1,                 // 대사 지연 배율. 테스트에서는 0
+    counselors: COUNSELORS,
+    lastEnded: null,          // 방금 끝난 상담 기록의 id (화면 안내용)
+    typing: false
+  };
+
+  let timer = null;
+  const listeners = [];
+
+  function S() { return State.state; }
+  function active() { return S().active; }
+  function notify() { listeners.forEach(fn => fn()); }
+  Chat.onUpdate = fn => { listeners.push(fn); };
+  Chat.isTyping = () => Chat.typing;
+
+  // ---------- 플래그 이름 ----------
+  // 대본의 플래그는 상담사별로 따로 저장된다. (상담사가 직접 들은 이야기만 알도록)
+  // 모든 상담사가 공유해야 하는 단서는 "g:" 접두사를 붙인다.
+  function fk(who, name) { return name.indexOf("g:") === 0 ? name : who + ":" + name; }
+  function setF(who, name) { State.setFlag(fk(who, name)); }
+
+  // ---------- 조건 평가 ----------
+  function check(cond, who) {
+    if (!cond) return true;
+    if (cond.replay) return !!(window.Meta && Meta.seenAny());   // 결말을 본 적 있는 브라우저 (2회차)
+    if (typeof cond.survey === "string") {               // 설문 답 조건: { survey:"sleep", lte:2 } / { gte:4 }
+      const a = State.latestSurvey();
+      const v = a && a[cond.survey];
+      if (typeof v !== "number") return false;
+      if (typeof cond.lte === "number" && v > cond.lte) return false;
+      if (typeof cond.gte === "number" && v < cond.gte) return false;
+      return true;
+    }
+    if (cond.noSurvey) return !State.latestSurvey();
+    if (cond.reasonAny || cond.reasonNone) {              // 상담 신청서에서 고른 이유
+      const acc = State.state.account;
+      const picked = (acc && acc.reasons) || [];
+      if (cond.reasonAny && !cond.reasonAny.some(r => picked.indexOf(r) >= 0)) return false;
+      if (cond.reasonNone && cond.reasonNone.some(r => picked.indexOf(r) >= 0)) return false;
+      return true;
+    }
+    if (typeof cond.item === "string") return !!(S().items && S().items[cond.item]);          // 출처 불명 물품이 들어왔는지
+    if (typeof cond.noItem === "string") return !(S().items && S().items[cond.noItem]);
+    if (typeof cond.inspected === "string") return !!(S().items && S().items[cond.inspected] && S().items[cond.inspected].inspected);
+    if (typeof cond.phase === "string") return S().phase === cond.phase;
+    if (typeof cond.anyFlag === "string") return !!(window.Story && window.Story.anyFlag(cond.anyFlag));
+    if (typeof cond.om === "string") return (S().oldMessages || []).indexOf(cond.om) >= 0;          // 옛 메시지 대화가 열렸는지
+    if (typeof cond.omRead === "string") return (S().oldMessagesSeen || []).indexOf(cond.omRead) >= 0; // 그 대화를 읽었는지
+    if (typeof cond.form === "string") return State.formSubmitted(cond.form);           // 그 양식을 제출했는지
+    if (typeof cond.noForm === "string") return !State.formSubmitted(cond.noForm);
+    if (typeof cond.did === "string") return State.didAction(cond.did);
+    if (typeof cond.didNot === "string") return !State.didAction(cond.didNot);
+    if (typeof cond.flag === "string") return State.hasFlag(fk(who, cond.flag));
+    if (typeof cond.not === "string") return !State.hasFlag(fk(who, cond.not));
+    if (typeof cond.stageMin === "number") return State.stage(who) >= cond.stageMin;
+    if (typeof cond.stageMax === "number") return State.stage(who) <= cond.stageMax;
+    if (cond.all) return cond.all.every(c => check(c, who));
+    if (cond.or) return cond.or.some(c => check(c, who));
+    return true;
+  }
+
+  // ---------- 대본 찾기 ----------
+  // 그 상담사의 마지막 근무일(3주째)에는 언제나 마지막 회차를 쓴다.
+  // 그 전에는 만난 횟수대로 진행하되, 마지막 회차는 남겨 둔다.
+  function sessionIndexFor(counselor) {
+    const d = window.DIALOGUE[LOCALE];
+    const n = (d[counselor] && d[counselor].sessions.length) || 0;
+    const done = S().sessionsDone.filter(r => r.counselor === counselor).length;
+    if (n && State.lastWorkDay && S().day === State.lastWorkDay(counselor)) return n - 1;
+    return Math.min(done, Math.max(0, n - 2));
+  }
+
+  function scriptFor(counselor, index) {
+    const d = window.DIALOGUE[LOCALE];
+    const list = d[counselor] && d[counselor].sessions;
+    return (list && list[index]) || d.fallback;
+  }
+
+  function currentNode(a) {
+    if (a.nodeId && a.nodeId.indexOf("__") === 0) return a.closing && a.closing.nodes ? a.closing.nodes[a.nodeId] : null;
+    const script = scriptFor(a.counselor, a.sessionIndex);
+    return script.nodes[a.nodeId];
+  }
+
+  // ---------- 마무리: 다음 예약 묻기 (상담사마다 말투가 다르다) ----------
+  function closingOk(a) {
+    const C = window.CLOSING && window.CLOSING[a.counselor];
+    if (!C) return false;
+    const s = S();
+    if (s.day >= State.lastWorkDay(a.counselor)) return false;
+    if (s.appointments.some(x => !x.done && x.counselorId === a.counselor && x.id !== a.apptId)) return false;
+    return !!State.nextSlot(a.counselor, true);
+  }
+  function buildClosing(a) {
+    const C = window.CLOSING[a.counselor];
+    return {
+      nodes: {
+        __ask: { lines: C.ask.slice(), choices: [{ text: C.optYes, next: "__yes" }, { text: C.optNo, next: "__no" }] },
+        __yes: { lines: C.yes.slice() },
+        __no: { lines: C.no.slice() }
+      }
+    };
+  }
+  function slotText(sl) {
+    const d = S().day;
+    const day = sl.day === d ? t("sess.today") : sl.day === d + 1 ? t("sess.tomorrow") : State.dayLabel(sl.day);
+    return day + " " + State.fmtTime(sl.start);
+  }
+
+  function visibleLines(a, node) {
+    return (node.lines || [])
+      .map(l => (typeof l === "string" ? { text: l } : l))
+      .filter(l => check(l.cond, a.counselor));
+  }
+
+  Chat.visibleChoices = function () {
+    const a = active();
+    if (!a || !a.waiting) return [];
+    const node = currentNode(a);
+    return (node.choices || []).filter(c => check(c.cond, a.counselor));
+  };
+
+  // ---------- 시작 ----------
+  Chat.EARLY_ENTRY = 5;
+  Chat.canStart = function (apptId) {
+    const ap = S().appointments.find(x => x.id === apptId);
+    if (!ap || ap.done || S().active) return { ok: false };
+    if (ap.day !== S().day) return { ok: false, reason: "day" };
+    // 상담실은 예약 5분 전부터 입장할 수 있다
+    if (S().minutes < ap.start - Chat.EARLY_ENTRY) return { ok: false, reason: "early", wait: ap.start - Chat.EARLY_ENTRY - S().minutes };
+    if (S().minutes < ap.start) return { ok: true, early: ap.start - S().minutes };
+    return { ok: true };
+  };
+
+  Chat.start = function (apptId) {
+    const can = Chat.canStart(apptId);
+    if (!can.ok) return false;
+    const ap = S().appointments.find(x => x.id === apptId);
+    // 미리 입장했다면 예약 시각까지 상담실에서 기다린다
+    const early = can.early || 0;
+    if (early) S().minutes = ap.start;
+    const idx = sessionIndexFor(ap.counselorId);
+    const script = scriptFor(ap.counselorId, idx);
+    S().active = {
+      counselor: ap.counselorId, apptId, sessionIndex: idx,
+      nodeId: script.start, lineIdx: 0, entered: false, waiting: false,
+      startMinute: S().minutes,
+      transcript: (early ? [{ who: "sys", key: "chat.waitedEarly", vars: { n: early } }] : []).concat([{ who: "sys", key: "chat.started" }])
+    };
+    Chat.lastEnded = null;
+    State.touch();
+    enter(script.start);
+    return true;
+  };
+
+  // ---------- 노드 진행 ----------
+  function enter(nodeId) {
+    const a = active();
+    if (!a) return;
+    a.nodeId = nodeId;
+    a.lineIdx = 0;
+    a.waiting = false;
+    if (nodeId === "__yes" && a.closing && !a.closing.booked) {
+      a.closing.booked = true;
+      const sl = State.bookNext(a.counselor, true);
+      const C = window.CLOSING[a.counselor];
+      a.closing.nodes.__yes.lines = sl ? C.yes.map(x => x.replace("{when}", slotText(sl))) : C.no.slice();
+    }
+    const node = currentNode(a);
+    if (!node) { finish(); return; }
+
+    if (!a.entered) {
+      (node.set || []).forEach(f => setF(a.counselor, f));
+      if (node.stage) State.setStage(a.counselor, node.stage);
+      a.entered = true;
+    }
+    State.touch();
+
+    if (node.branch) {                       // 조건 분기: 읽는 즉시 다음 노드로
+      const hit = node.branch.find(b => check(b.cond, a.counselor));
+      a.entered = false;
+      enter(hit.next);
+      return;
+    }
+    notify();
+    playNext();
+  }
+
+  function playNext() {
+    const a = active();
+    if (!a) return;
+    const node = currentNode(a);
+    const lines = visibleLines(a, node);
+
+    if (a.lineIdx >= lines.length) { afterLines(a, node); return; }
+
+    const ln = lines[a.lineIdx];
+    const text = fillText(ln.text);
+    let delay = typeof ln.pause === "number"
+      ? ln.pause
+      : Math.min(2200, 600 + text.length * 22) + (a.counselor === "adrian" && State.stage("adrian") >= 2 ? 900 : 0);
+    delay *= Chat.speed;
+
+    Chat.typing = true;
+    notify();
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      const cur = active();
+      if (!cur) return;
+      Chat.typing = false;
+      cur.transcript.push({ who: "c", text });
+      State.addMinutes(text.length > 60 ? 2 : 1);   // 상담사가 한 줄 칠 때마다 시간이 흐른다 (긴 줄은 2분)
+      cur.lineIdx += 1;
+      State.touch();
+      notify();
+      playNext();
+    }, delay);
+  }
+
+  function afterLines(a, node) {
+    Chat.typing = false;
+    const choices = (node.choices || []).filter(c => check(c.cond, a.counselor));
+    if (choices.length) {
+      a.waiting = true;
+      State.touch();
+      notify();
+      return;
+    }
+    if (node.end) { finish(); return; }
+    if (node.next) { a.entered = false; enter(node.next); return; }
+    finish();
+  }
+
+  // ---------- 렌의 흔적: 균열 이후 고른 답이 다른 문장으로 바뀌어 보내진다 ----------
+  Chat.overrideFor = function (i) {
+    const a = active();
+    if (!a || !a.waiting || S().phase !== "cracked") return null;
+    const node = currentNode(a);
+    const c = Chat.visibleChoices()[i];
+    if (!node || !c) return null;
+    const k = (node.choices || []).indexOf(c);
+    const list = window.WREN_OVERRIDES || [];
+    const at = list.findIndex(x =>
+      x.c === a.counselor && x.s === a.sessionIndex && x.node === a.nodeId && x.k === k);
+    return at >= 0 ? { text: fillText(list[at].to), flag: "wren_" + at } : null;
+  };
+
+  // ---------- 선택 ----------
+  Chat.choose = function (i) {
+    const a = active();
+    if (!a || !a.waiting) return;
+    const c = Chat.visibleChoices()[i];
+    if (!c) return;
+    const over = Chat.overrideFor(i);
+    a.waiting = false;
+    if (over) {
+      a.transcript.push({ who: "p", text: over.text, wren: true });
+      setF(a.counselor, over.flag);
+      S().wrenCount = (S().wrenCount || 0) + 1;
+    } else {
+      a.transcript.push({ who: "p", text: fillText(c.text) });
+    }
+    (c.set || []).forEach(f => setF(a.counselor, f));
+    if (c.stage) State.setStage(a.counselor, c.stage);
+    State.addMinutes(1);                       // 답변 하나에 1분
+    a.entered = false;
+    State.touch();
+    enter(c.next);
+  };
+
+  // ---------- 종료와 기록 ----------
+  function conflictFor(counselor) {
+    if (counselor !== "adrian") return "na";
+    const st = State.stage("adrian");
+    return st >= 5 ? "confirmed" : st >= 4 ? "unchecked" : st >= 3 ? "unconfirmed" : "na";
+  }
+
+  function finish() {
+    const a = active();
+    if (!a) return;
+    clearTimeout(timer);
+    Chat.typing = false;
+    const node = currentNode(a) || {};
+    if (!a.closing) {
+      const md = (node.memos || []).find(m => check(m.cond, a.counselor));
+      a.endMemo = md ? md.text : "";
+      if (closingOk(a)) {
+        a.closing = buildClosing(a);
+        a.entered = false;
+        enter("__ask");
+        return;
+      }
+      a.closing = { nodes: {}, skipped: true };
+    }
+    const memoDef = a.endMemo ? { text: a.endMemo } : null;
+    const s = S();
+    const end = s.minutes;
+    const id = "sess-" + (s.sessionsDone.length + 1);
+
+    s.log.push({ day: s.day, minute: a.startMinute, actionId: "session", minutes: Math.max(1, end - a.startMinute) });
+    s.sessionsDone.push({
+      id, counselor: a.counselor, day: s.day, start: a.startMinute, end,
+      transcript: a.transcript, memo: memoDef ? memoDef.text : "",
+      conflict: conflictFor(a.counselor)
+    });
+    const ap = s.appointments.find(x => x.id === a.apptId);
+    if (ap) ap.done = true;
+    // 이 상담이 끝나면 배정되는 작성 양식
+    (window.FORMS || []).filter(f => f.counselor === a.counselor && f.after === a.sessionIndex)
+      .forEach(f => State.assignForm(f.id));
+    // 상담 요약 메일이 메일함으로 온다
+    const M = window.MAILS && window.MAILS[a.counselor] && window.MAILS[a.counselor][a.sessionIndex];
+    if (M && M.subject) {
+      s.mails = s.mails || [];
+      s.mails.push({ id: "mail-" + id, counselor: a.counselor, idx: a.sessionIndex, day: s.day, minute: end, read: false });
+      s.notifications.push({ id: "mail-" + id, textKey: "notify.mail", timeKey: "notify.now",
+        vars: { name: window.Names.display(a.counselor) }, read: false });
+    }
+    s.active = null;
+    Chat.lastEnded = id;
+    State.touch();
+    notify();
+  }
+
+  // ---------- 저장 후 불러왔을 때 이어서 진행 ----------
+  Chat.resume = function () {
+    clearTimeout(timer);
+    Chat.typing = false;
+    const a = active();
+    if (!a) return;
+    if (a.waiting) { notify(); return; }
+    playNext();
+  };
+
+  window.Chat = Chat;
+})();
