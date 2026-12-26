@@ -10,7 +10,7 @@
     { id: "home",      icon: "⌂", rail: true },
     { id: "sessions",  icon: "◎", rail: true },
     { id: "records",   icon: "☷", rail: true },
-    { id: "contacts",  icon: "✉", rail: true },
+    { id: "contacts",  icon: "✉", rail: false },   // 비톡은 상담 사이트가 아니라 PC 메신저 (12-27, 룡): 메뉴에서 뺌, 화면 구석 아이콘으로 연다
     { id: "compare",   icon: "⇄", rail: true },
     { id: "survey",    icon: "▤", rail: true },
     { id: "diary",     icon: "✎", rail: true },

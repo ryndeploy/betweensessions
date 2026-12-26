@@ -240,7 +240,7 @@ Object.assign(window.STRINGS.ko, {
 
 /* ---------- Elliot과의 옛 메시지 ---------- */
 Object.assign(window.STRINGS.ko, {
-  "action.messages": "폰 확인 (비톡)",
+  "action.messages": "메시지 확인 (비톡)",
   "nav.messages": "옛 메시지",
   "title.messages": "옛 메시지",
   "notify.oldMessage": "보관된 대화가 하나 더 열렸습니다. 언제 저장했는지는 기억나지 않는다.",

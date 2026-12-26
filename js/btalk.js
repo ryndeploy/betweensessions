@@ -315,8 +315,37 @@
   });
   if (routeOf(location.hash)) { const tgt = routeOf(location.hash); try { history.replaceState(null, "", "#/home"); } catch (e) { /* 무시 */ } setTimeout(() => open(tgt), 0); }
 
-  // 상태가 바뀌면 (새 연락, 시간 흐름) 열린 창을 다시 그린다
-  State.subscribe(() => { if (ui.main || ui.rooms.length) render(); });
+  // ---------- 비톡 아이콘 (PC 화면 구석) ----------
+  // 비톡은 상담 사이트가 아니라 PC에 깔린 메신저다. 사이트 메뉴가 아니라 화면 오른쪽 아래 아이콘으로 연다.
+  let tray = null;
+  function renderTray() {
+    const shell = document.querySelector(".shell");
+    const show = State.isLoggedIn() && !S().ended && !(window.Title && Title.open);
+    if (!shell) return;
+    if (!tray || !shell.contains(tray)) {
+      tray = document.createElement("button");
+      tray.type = "button"; tray.id = "btalk-tray";
+      tray.addEventListener("click", () => { if (ui.main) close("main"); else open("chats"); });
+      shell.appendChild(tray);
+    }
+    tray.hidden = !show;
+    const n = show ? totalUnread() : 0;
+    tray.title = t("bt.name");
+    tray.setAttribute("aria-label", t("bt.name") + (n ? " · " + n : ""));
+    tray.innerHTML = `<span class="bt-tray-logo" aria-hidden="true">B</span><span class="bt-tray-name">${t("bt.name")}</span>${n ? `<span class="bt-badge">${n}</span>` : ""}`;
+  }
+  // 새 연락이 오면 '뽁' 소리
+  let lastCount = null;
+  function watchNew() {
+    const c = (S().contacts || []).length;
+    if (lastCount !== null && c > lastCount && State.isLoggedIn() && !(window.Title && Title.open) && window.SFX) SFX.pop();
+    lastCount = c;
+  }
+
+  // 상태가 바뀌면 (새 연락, 시간 흐름) 열린 창과 아이콘을 다시 그린다
+  State.subscribe(() => { watchNew(); renderTray(); if (ui.main || ui.rooms.length) render(); });
+  setTimeout(() => { lastCount = (S().contacts || []).length; renderTray(); }, 0);
+  window.addEventListener("hashchange", () => setTimeout(renderTray, 0));
 
   window.BTalk = { open, openRoom, close, closeAll, totalUnread, isOpen: () => !!(ui.main || ui.rooms.length) };
 })();

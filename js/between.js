@@ -47,8 +47,7 @@
     const due = CONTACTS.find(c => !got.has(c.id) && c.from !== busyWith && s.minutes >= c.at && c.when(s));
     if (!due) return;
     s.contacts.push({ id: due.id, day: s.day, minute: Math.max(due.at, 0), reply: null, skipped: false, reacted: false, seen: false });
-    s.notifications.push({ id: "ct-" + due.id, textKey: "notify.contact", timeKey: "notify.now", route: "contacts",
-      vars: { name: fromName(due.from) }, read: false });
+    // 연락은 상담 사이트 알림이 아니라 PC 메신저(비톡)로 온다. 비톡 아이콘에 숫자가 뜨고 알림음이 난다. (btalk.js, 12-27)
   }
 
   // 아침: 어제까지 답하지 않은 연락은 무응답으로 처리한다

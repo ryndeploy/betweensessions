@@ -717,3 +717,12 @@ html[data-phase="cracked"] .bt-log { background: #d9dce1; }
 .score-box.band-high { background: #fbefee; border-color: #ecd0cd; }
 .score-cmp { color: #3c4a5c; }
 .score-help { color: #9b3a2f; font-weight: 600; }
+
+/* 비톡 아이콘: 상담 사이트 바깥, PC 화면 구석에 떠 있는 메신저 (12-27) */
+#btalk-tray { position: absolute; right: 372px; bottom: 20px; z-index: 590; display: flex; align-items: center; gap: 8px;
+  padding: 8px 14px 8px 8px; border: 0; border-radius: 14px; background: #24364f; color: #fff; cursor: pointer;
+  box-shadow: 0 8px 24px rgba(10,20,40,.35); font: inherit; font-size: 14px; font-weight: 700; }
+#btalk-tray[hidden] { display: none; }
+#btalk-tray:hover { background: #2f4766; }
+.bt-tray-logo { width: 28px; height: 28px; border-radius: 9px; background: #3b6fd8; display: grid; place-items: center; font-size: 15px; }
+#btalk-tray .bt-badge { margin-left: 2px; }
