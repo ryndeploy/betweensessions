@@ -27,6 +27,22 @@
   Chat.onUpdate = fn => { listeners.push(fn); };
   Chat.isTyping = () => Chat.typing;
   Chat.END_DELAY = 2000;   // 마지막 대사 뒤 상담이 끊기기까지 (ms)
+  // 과제(작성 양식) 배정: 그 회차에 고정된 양식 + 후보 가운데 하나 (strings/homework-ko.js, 12-26)
+  // 상담사가 과제를 말하는 줄(give)에서 바로 배정되고, 그 줄을 지나지 않았으면 상담이 끝날 때 배정된다.
+  Chat.homeworkFor = function (counselor, idx) {
+    const s = S();
+    const fixed = (window.FORMS || []).filter(f => f.counselor === counselor && f.after === idx).map(f => f.id);
+    const pick = window.HOMEWORK_PICK ? window.HOMEWORK_PICK(counselor, idx, s) : null;
+    return pick ? fixed.concat([pick]) : fixed;
+  };
+  Chat.giveHomework = function (counselor, idx) {
+    const s = S();
+    s.homeworkGiven = s.homeworkGiven || {};
+    const key = counselor + ":" + idx;
+    if (!s.homeworkGiven[key]) s.homeworkGiven[key] = Chat.homeworkFor(counselor, idx);
+    s.homeworkGiven[key].forEach(id => State.assignForm(id));
+    return s.homeworkGiven[key];
+  };
   // 채팅이 길수록 입력 중 표시가 길고 게임 시간도 더 흐른다 (12-26, 룡)
   Chat.typeMs = len => Math.min(11000, 1300 + len * 62);
   Chat.lineMinutes = len => Math.max(1, Math.ceil(len / 45));
@@ -237,7 +253,14 @@
     if (a.lineIdx >= lines.length) { afterLines(a, node); return; }
 
     const ln = lines[a.lineIdx];
-    const text = fillText(ln.text);
+    let text = fillText(ln.text);
+    // 과제를 말하는 줄: 이 회차의 과제 이름을 채운다 (배정은 줄이 올라올 때)
+    if (ln.give) {
+      const ids = Chat.homeworkFor(a.counselor, a.sessionIndex);
+      const given = (S().homeworkGiven || {})[a.counselor + ":" + a.sessionIndex] || ids;
+      const titles = given.map(id => ((window.FORMS || []).find(f => f.id === id) || {}).title).filter(Boolean);
+      text = text.replace("{hw}", titles.join("', '"));
+    }
     let delay = typeof ln.pause === "number"
       ? ln.pause
       : Chat.typeMs(text.length) + (a.counselor === "adrian" && State.stage("adrian") >= 2 ? 900 : 0);
@@ -258,6 +281,7 @@
       if (!cur) return;
       Chat.typing = false;
       cur.transcript.push({ who: "c", text });
+      if (ln.give) Chat.giveHomework(cur.counselor, cur.sessionIndex);
       // 긴 줄일수록 다 치고 나서 시간이 더 흐른다 (치기 시작할 때 1분 + 길이만큼)
       const extra = Chat.lineMinutes(text.length) - 1;
       if (extra > 0) State.addMinutes(extra);
@@ -391,8 +415,7 @@
   // 회차가 끝난 뒤: 그 회차에 묶인 작성 양식을 배정하고, 상담 요약 메일을 메일함으로 보낸다
   function deliverAfter(a, idx, id, minute) {
     const s = S();
-    (window.FORMS || []).filter(f => f.counselor === a.counselor && f.after === idx)
-      .forEach(f => State.assignForm(f.id));
+    Chat.giveHomework(a.counselor, idx);
     const M = window.MAILS && window.MAILS[a.counselor] && window.MAILS[a.counselor][idx];
     if (M && M.subject) {
       s.mails = s.mails || [];

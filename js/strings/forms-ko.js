@@ -79,7 +79,7 @@
       ]
     },
     {
-      id: "safety", counselor: "claire", after: 3, minutes: 6, editable: true,
+      id: "safety", counselor: "claire", after: null, minutes: 6, editable: true,
       title: "안전 계획",
       desc: "마음이 무너질 때 할 수 있는 일과 연락할 수 있는 사람을 미리 적어 둡니다. 언제든 고쳐 쓸 수 있습니다.",
       questions: [
@@ -112,7 +112,7 @@
       ]
     },
     {
-      id: "phonecheck", counselor: "daniel", after: 3, minutes: 6, editable: false,
+      id: "phonecheck", counselor: "daniel", after: null, minutes: 6, editable: false,
       title: "휴대폰 사용 확인",
       desc: "기록과 보고가 맞지 않는 시간대에 휴대폰 화면을 켰는지, 어디에 있었는지 확인 가능한 것만 적으십시오. 제출 후에는 수정할 수 없습니다.",
       questions: [
