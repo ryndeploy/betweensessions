@@ -132,6 +132,40 @@
         { id: "order", q: "세 장면의 순서는 얼마나 확실한가요?", type: "choice", options: ["확실함", "대체로", "헷갈림", "모름"] }
       ]
     },
+    // ---------- 12-26: 지난 2주 기분 자가 점검 (게임용 문장, 실제 진단 아님) ----------
+    // score: 선택지 순서가 점수(0~3). 제출하면 합계와 정도가 보인다. compareTo: 앞선 점검과 비교한다.
+    {
+      id: "mood2w", counselor: "claire", after: 0, minutes: 5, editable: false, score: true,
+      title: "지난 2주 기분 자가 점검",
+      desc: "지난 2주 동안 아래 일이 얼마나 자주 있었는지 골라 주세요. 점수를 매기려는 것이 아니라 지금 어디쯤 계신지 지도를 그려 보려는 것입니다. 제출 후에는 수정할 수 없습니다.",
+      questions: [
+        { id: "mood", q: "기분이 가라앉거나 울적했던 날", type: "choice", options: ["전혀 없음", "며칠", "절반 이상", "거의 매일"] },
+        { id: "interest", q: "평소 좋아하던 일에 흥미가 없었던 날", type: "choice", options: ["전혀 없음", "며칠", "절반 이상", "거의 매일"] },
+        { id: "sleep", q: "잠들기 어렵거나, 자주 깨거나, 너무 많이 잔 날", type: "choice", options: ["전혀 없음", "며칠", "절반 이상", "거의 매일"] },
+        { id: "appetite", q: "입맛이 없거나 반대로 지나치게 먹은 날", type: "choice", options: ["전혀 없음", "며칠", "절반 이상", "거의 매일"] },
+        { id: "energy", q: "기운이 없어 몸이 무겁게 느껴진 날", type: "choice", options: ["전혀 없음", "며칠", "절반 이상", "거의 매일"] },
+        { id: "blame", q: "스스로를 탓하거나 쓸모없게 느낀 날", type: "choice", options: ["전혀 없음", "며칠", "절반 이상", "거의 매일"] },
+        { id: "focus", q: "책이나 화면에 집중하기 어려웠던 날", type: "choice", options: ["전혀 없음", "며칠", "절반 이상", "거의 매일"] },
+        { id: "pace", q: "움직임이 느려졌거나, 반대로 가만히 있기 어려웠던 날", type: "choice", options: ["전혀 없음", "며칠", "절반 이상", "거의 매일"] },
+        { id: "meaning", q: "모든 것이 의미 없게 느껴진 날", type: "choice", options: ["전혀 없음", "며칠", "절반 이상", "거의 매일"] }
+      ]
+    },
+    {
+      id: "mood2w_b", counselor: "claire", after: 4, minutes: 5, editable: false, score: true, compareTo: "mood2w",
+      title: "지난 2주 기분 자가 점검 (두 번째)",
+      desc: "처음 점검과 같은 질문입니다. 지난 2주를 떠올리며 다시 골라 주세요. 처음과 달라졌는지 나란히 놓고 보겠습니다. 제출 후에는 수정할 수 없습니다.",
+      questions: [
+        { id: "mood", q: "기분이 가라앉거나 울적했던 날", type: "choice", options: ["전혀 없음", "며칠", "절반 이상", "거의 매일"] },
+        { id: "interest", q: "평소 좋아하던 일에 흥미가 없었던 날", type: "choice", options: ["전혀 없음", "며칠", "절반 이상", "거의 매일"] },
+        { id: "sleep", q: "잠들기 어렵거나, 자주 깨거나, 너무 많이 잔 날", type: "choice", options: ["전혀 없음", "며칠", "절반 이상", "거의 매일"] },
+        { id: "appetite", q: "입맛이 없거나 반대로 지나치게 먹은 날", type: "choice", options: ["전혀 없음", "며칠", "절반 이상", "거의 매일"] },
+        { id: "energy", q: "기운이 없어 몸이 무겁게 느껴진 날", type: "choice", options: ["전혀 없음", "며칠", "절반 이상", "거의 매일"] },
+        { id: "blame", q: "스스로를 탓하거나 쓸모없게 느낀 날", type: "choice", options: ["전혀 없음", "며칠", "절반 이상", "거의 매일"] },
+        { id: "focus", q: "책이나 화면에 집중하기 어려웠던 날", type: "choice", options: ["전혀 없음", "며칠", "절반 이상", "거의 매일"] },
+        { id: "pace", q: "움직임이 느려졌거나, 반대로 가만히 있기 어려웠던 날", type: "choice", options: ["전혀 없음", "며칠", "절반 이상", "거의 매일"] },
+        { id: "meaning", q: "모든 것이 의미 없게 느껴진 날", type: "choice", options: ["전혀 없음", "며칠", "절반 이상", "거의 매일"] }
+      ]
+    },
     {
       // 상담이 비었을 때 Emily가 메일로 보내는 양식 (after: -1 → 상담 종료로는 배정되지 않는다. story.js 에서 배정)
       id: "timeline", counselor: "emily", after: -1, minutes: 10, editable: false, stage: 4,
@@ -159,9 +193,25 @@
     }
   ];
 
+  // 자가 점검 점수: 선택지 순서(0~3)를 더한다. 실제 진단이 아니다.
+  window.FORM_SCORE = function (f, answers) {
+    if (!f || !f.score || !answers) return null;
+    let total = 0, risk = false;
+    f.questions.forEach(q => {
+      const k = (q.options || []).indexOf(answers[q.id]);
+      if (k > 0) total += k;
+      if (q.id === "meaning" && k > 0) risk = true;
+    });
+    const max = f.questions.length * 3;
+    const band = total >= 15 ? "high" : total >= 10 ? "mid" : "low";
+    return { total, max, band, risk };
+  };
+
   // 제출한 양식을 읽은 상담사가 다음 상담을 시작할 때 꺼내는 말 (회차는 0부터)
   window.FORM_FOLLOWUPS = [
     { counselor: "claire", session: 1, form: "activity", lines: ["보내 주신 작은 행동 기록, 잘 읽었어요ㅎㅎ", "하기 전과 후의 숫자를 나란히 적어 주셨더라고요... 숫자가 그대로였어도 괜찮아요. 해 보셨다는 게 중요하니까요."] },
+    { counselor: "claire", session: 1, form: "mood2w", lines: ["기분 자가 점검도 보내 주셨더라고요. 고마워요.", "숫자는 지도일 뿐이에요... 오늘은 그 지도에서 가장 진하게 칠해진 곳부터 같이 가 볼게요."] },
+    { counselor: "claire", session: 5, form: "mood2w_b", lines: ["두 번째 기분 점검, 처음 것과 나란히 놓고 봤어요.", "달라진 칸도 있고 그대로인 칸도 있었어요... 어느 쪽이든 3주를 지나오신 기록이에요."] },
     { counselor: "claire", session: 2, form: "emotion", lines: ["보내 주신 감정 기록, 잘 읽었어요.", "감정의 이름과 강도를 따로 적어 주신 덕분에 흐름이 조금 보였어요. 오늘은 그 문장에서 시작해 볼게요."] },
     { counselor: "claire", session: 3, form: "scenes", lines: ["떠오르는 장면들, 적어 주셔서 고마워요.", "순서가 맞지 않아도 된다고 했는데... 정말 순서가 뒤섞여 있더라고요. 그대로 두셔도 괜찮아요."] },
     { counselor: "daniel", session: 2, form: "evening", lines: ["저녁 활동 기록을 확인했습니다.", "'추정'이라고 붙인 줄을 따로 표시해 두었습니다. 오늘은 그 줄부터 보겠습니다."] },

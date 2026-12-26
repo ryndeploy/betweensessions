@@ -708,3 +708,12 @@ body.title-open .shell > :not(#title-screen) { visibility: hidden; }
 /* 균열 이후: 메신저 색도 조금 가라앉는다 */
 html[data-phase="cracked"] .bt-bar, html[data-phase="cracked"] .bt-rail { background: #e3e5e9; }
 html[data-phase="cracked"] .bt-log { background: #d9dce1; }
+
+/* 자가 점검 결과 (12-26) */
+.score-box { margin: 10px 0 14px; padding: 12px 16px; border-radius: 10px; background: #f2f5fa; border: 1px solid #dde4ee; }
+.score-box p { margin: 4px 0; }
+.score-main { font-size: 16px; }
+.score-box.band-mid { background: #fbf6ec; border-color: #eadfc6; }
+.score-box.band-high { background: #fbefee; border-color: #ecd0cd; }
+.score-cmp { color: #3c4a5c; }
+.score-help { color: #9b3a2f; font-weight: 600; }

@@ -265,6 +265,23 @@ const VIEWS = {
         </button>`;
     }).join("");
 
+    // 자가 점검 결과: 제출한 뒤에만 보인다 (12-26)
+    const scoreHtml = (f, st) => {
+      const r = st.answers && window.FORM_SCORE && window.FORM_SCORE(f, st.answers);
+      if (!r) return "";
+      let cmp = "";
+      if (f.compareTo && s.forms[f.compareTo] && s.forms[f.compareTo].answers) {
+        const p0 = window.FORM_SCORE((window.FORMS || []).find(x => x.id === f.compareTo), s.forms[f.compareTo].answers);
+        if (p0) cmp = `<p class="score-cmp">${t("score.compare", { a: p0.total, b: r.total, diff: r.total === p0.total ? t("score.same") : r.total < p0.total ? t("score.down", { n: p0.total - r.total }) : t("score.up", { n: r.total - p0.total }) })}</p>`;
+      }
+      return `
+        <div class="score-box band-${r.band}">
+          <p class="score-main">${t("score.total", { n: r.total, max: r.max })} · <strong>${t("score.band." + r.band)}</strong></p>
+          ${cmp}
+          <p class="muted small">${t("score.note")}</p>
+          ${r.risk ? `<p class="score-help">${t("score.help")}</p>` : ""}
+        </div>`;
+    };
     let detail = "";
     const f = openId && (window.FORMS || []).find(x => x.id === openId);
     if (f && s.forms[f.id]) {
@@ -288,6 +305,7 @@ const VIEWS = {
           <h3>${f.title}</h3>
           <p class="muted small">${fillText(f.desc)}</p>
           <p class="muted small">${t(f.editable ? "forms.editable" : "forms.locked")} · ${t("forms.time", { n: f.minutes })}</p>
+          ${scoreHtml(f, st)}
           <form id="form-fill" data-form="${f.id}">${qs}</form>
           <p class="form-error" id="form-error" hidden></p>
           ${locked ? `<p class="muted small">${t("forms.submittedLocked")}</p>` : `
