@@ -356,7 +356,7 @@ window.STRINGS.ko = {
   "signup.passwordHint": "8자 이상",
   "signup.passwordConfirm": "비밀번호 확인",
   "signup.nickname": "이름",
-  "signup.nicknameHint": "한글로 입력하시면 영문 표기가 자동으로 만들어집니다.<br>상담사는 입력하신 이름 그대로 부릅니다.<br><br>한글 1~8자 또는 영문 2~16자<br>예: 은룡, Rowan",
+  "signup.nicknameHint": "한글로 입력하시면 영문 표기가 자동으로 만들어집니다.<br>상담사는 입력하신 이름 그대로 부릅니다.<br><br>한글 1~8자 또는 영문 2~16자<br>예: 은룡, Eunryong",
   "signup.birth": "생년월일",
   "signup.birthMonth": "월",
   "signup.birthDay": "일",

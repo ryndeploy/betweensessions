@@ -22,7 +22,7 @@ lisa 리사|logan 로건|lucas 루카스|lucy 루시|luke 루크|luna 루나|mad
 max 맥스|maya 마야|mia 미아|michael 마이클|mike 마이크|nathan 네이선|nick 닉|nina 니나|noah 노아|oliver 올리버|olivia 올리비아|
 oscar 오스카|owen 오언|paul 폴|peter 피터|rachel 레이철|rebecca 레베카|richard 리처드|robert 로버트|rose 로즈|rowan 로완|ruby 루비|
 ryan 라이언|sam 샘|samuel 새뮤얼|sara 세라|sarah 세라|sean 숀|sophia 소피아|sophie 소피|stella 스텔라|steven 스티븐|thomas 토머스|
-tom 톰|tyler 타일러|victor 빅터|victoria 빅토리아|vincent 빈센트|will 윌|william 윌리엄|zoe 조이`;
+tom 톰|tyler 타일러|victor 빅터|victoria 빅토리아|vincent 빈센트|will 윌|william 윌리엄|zoe 조이|eunryong 은룡`;
 
   const DICT = {};
   DICT_TEXT.split("|").forEach(pair => {
