@@ -26,6 +26,10 @@
   function notify() { listeners.forEach(fn => fn()); }
   Chat.onUpdate = fn => { listeners.push(fn); };
   Chat.isTyping = () => Chat.typing;
+  Chat.END_DELAY = 2000;   // 마지막 대사 뒤 상담이 끊기기까지 (ms)
+  // 채팅이 길수록 입력 중 표시가 길고 게임 시간도 더 흐른다 (12-26, 룡)
+  Chat.typeMs = len => Math.min(11000, 1300 + len * 62);
+  Chat.lineMinutes = len => Math.max(1, Math.ceil(len / 45));
 
   // ---------- 플래그 이름 ----------
   // 대본의 플래그는 상담사별로 따로 저장된다. (상담사가 직접 들은 이야기만 알도록)
@@ -236,7 +240,7 @@
     const text = fillText(ln.text);
     let delay = typeof ln.pause === "number"
       ? ln.pause
-      : Math.min(5200, 1400 + text.length * 48) + (a.counselor === "adrian" && State.stage("adrian") >= 2 ? 900 : 0);
+      : Chat.typeMs(text.length) + (a.counselor === "adrian" && State.stage("adrian") >= 2 ? 900 : 0);
     delay *= Chat.speed;
 
     clearTimeout(timer);
@@ -254,7 +258,9 @@
       if (!cur) return;
       Chat.typing = false;
       cur.transcript.push({ who: "c", text });
-      if (text.length > 60) State.addMinutes(1);    // 긴 줄은 다 치고 나서 1분이 더 흐른다
+      // 긴 줄일수록 다 치고 나서 시간이 더 흐른다 (치기 시작할 때 1분 + 길이만큼)
+      const extra = Chat.lineMinutes(text.length) - 1;
+      if (extra > 0) State.addMinutes(extra);
       cur.typingCharged = false;
       cur.lineIdx += 1;
       State.touch();
@@ -309,7 +315,8 @@
     }
     (c.set || []).forEach(f => setF(a.counselor, f));
     if (c.stage) State.setStage(a.counselor, c.stage);
-    State.addMinutes(1);                       // 답변 하나에 1분
+    // 답변도 길수록 시간이 더 흐른다
+    State.addMinutes(Chat.lineMinutes((over ? over.text : fillText(c.text)).length));
     a.entered = false;
     State.touch();
     enter(c.next);
@@ -352,6 +359,14 @@
         return;
       }
       a.closing = { nodes: {}, skipped: true };
+    }
+    // 마지막 대사가 올라온 뒤 2초 있다가 상담이 끊긴다 (12-26, 룡)
+    if (!a.endDelayed) {
+      a.endDelayed = true;
+      Chat.typing = false;
+      notify();
+      timer = setTimeout(finish, Chat.END_DELAY);
+      return;
     }
     const memoDef = a.endMemo ? { text: a.endMemo } : null;
     const s = S();

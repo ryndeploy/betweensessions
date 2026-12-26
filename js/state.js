@@ -17,6 +17,7 @@
     return {
       account: null,       // { id, pwHash, nickname, nicknameReading, birth:{m,d,y}, reasons:[], createdDay }
       loggedIn: false,
+      seed: Math.floor(Math.random() * 1e6),   // 예약 가능한 시각 등 판마다 달라지는 값의 씨앗 (12-26)
       day: 1,
       minutes: CFG.WAKE_MINUTES,
       log: [],
@@ -298,6 +299,8 @@
     s.log.push({ day: s.day, minute: s.minutes, actionId: id, minutes: action.minutes });
     s.minutes += action.minutes;
     emit();
+    // 폰 확인 소리는 비톡 창이 낸다
+    try { if (id !== "messages" && typeof window !== "undefined" && window.SFX && window.SFX.act) window.SFX.act(id); } catch (e) { /* 소리 없음 */ }
     return { ok: true, action };
   }
 
@@ -324,12 +327,31 @@
     bookAppointment(counselorId, sl.day, sl.start);
     return sl;
   }
+  // 상담사·날짜마다 비어 있는 시각 (12-26): 오전 8시~밤 9시, 30분 단위 중 5~7개가 무작위로 열린다.
+  // 같은 상담사·같은 날은 언제 봐도 같은 시각이 나오도록 날짜와 상담사로 정한 씨앗값을 쓴다.
+  function openTimes(counselorId, day) {
+    let h = 2166136261 ^ (day * 7919 + (s.seed || 0));
+    for (const ch of String(counselorId)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); }
+    const rnd = () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 100000) / 100000; };
+    const grid = [];
+    for (let m = 8 * 60; m <= 21 * 60; m += 30) grid.push(m);
+    // 오전·오후·저녁에서 고루 열리게: 구간마다 1~3개
+    const bands = [[8 * 60, 12 * 60], [12 * 60, 17 * 60], [17 * 60, 21 * 60 + 1]];
+    const out = [];
+    bands.forEach(([lo, hi]) => {
+      const pool = grid.filter(m => m >= lo && m < hi);
+      const n = 1 + Math.floor(rnd() * 3);
+      for (let i = 0; i < n && pool.length; i++) out.push(pool.splice(Math.floor(rnd() * pool.length), 1)[0]);
+    });
+    return out.sort((a, b) => a - b);
+  }
+  // 상담사가 다음 예약을 잡아 줄 때: 가까운 근무일의 빈 시각 중 하나를 무작위로 고른다 (아침에만 몰리지 않게)
   function nextSlot(counselorId, afterToday) {
     const days = workDaysFrom(counselorId, s.day).filter(d => !dayTaken(d) && (!afterToday || d > s.day)).slice(0, 2);
     for (const d of days) {
-      const first = d === s.day ? Math.ceil((s.minutes + 30) / 60) * 60 : 10 * 60;
-      const m = [10, 14, 16, 19].map(h => h * 60).find(x => x >= first && x <= 21 * 60);
-      if (m != null) return { day: d, start: m };
+      const first = d === s.day ? s.minutes + 30 : 0;
+      const opts = openTimes(counselorId, d).filter(x => x >= first && x <= 21 * 60);
+      if (opts.length) return { day: d, start: opts[Math.floor(Math.random() * opts.length)] };
     }
     return null;
   }
@@ -538,7 +560,7 @@
     LATE_LIMIT, inSession, touch, addMinutes, hasFlag, setFlag, stage, setStage, bookAppointment, changeAppointment,
     scheduleToday, unreadCount, canPerform, pending, logsByDay,
     setReasons, hasAccount, isLoggedIn, register, login, logout,
-    SLOT_COUNT, slotInfo, saveToSlot, loadFromSlot, deleteSlot,
+    SLOT_COUNT, openTimes, slotInfo, saveToSlot, loadFromSlot, deleteSlot,
     get dirty() { return dirty; },
     get storageOk() { return storageOk; },
     get activeSlot() { return activeSlot; },

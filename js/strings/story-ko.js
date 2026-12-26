@@ -108,6 +108,11 @@ Object.assign(window.STRINGS.ko, {
   "settings.ambientHeading": "배경 소리",
   "settings.ambientOn": "켜기",
   "settings.ambientOff": "끄기",
+  "settings.sfxHeading": "효과음",
+  "settings.sfxOn": "켜기",
+  "settings.sfxOff": "끄기",
+  "settings.volume": "음량",
+  "settings.sfxNote": "식사, 샤워, 메모 확인처럼 활동마다 소리가 납니다. 음량은 배경 소리에도 같이 적용됩니다.",
   "settings.ambientNote": "조용한 방 소리가 낮게 깔립니다. 화면을 한 번 누르면 시작됩니다.",
   "epi.resume": "이어서 보기 (멈춘 곳부터)",
   "epi.fromStart": "처음부터 보기",
@@ -162,6 +167,7 @@ Object.assign(window.STRINGS.ko, {
     "action.formDraft": "작성 양식 임시 저장",
     "action.formSubmit": "작성 양식 제출",
     "home.task": "과제",
+    "home.taskOpen": "눌러서 바로 작성하기 (1분)",
     "notify.form": "{name} 상담사가 작성 양식을 보냈습니다: {title}",
     "forms.heading": "작성 양식",
     "forms.lead": "담당 상담사가 보낸 작성 양식입니다. 제출한 내용은 다음 상담에서 상담사가 참고합니다. 모든 양식을 작성하지 않아도 상담은 계속됩니다.",
@@ -224,7 +230,7 @@ Object.assign(window.STRINGS.ko, {
 
 /* ---------- Elliot과의 옛 메시지 ---------- */
 Object.assign(window.STRINGS.ko, {
-  "action.messages": "옛 메시지 다시 읽기",
+  "action.messages": "폰 확인 (비톡)",
   "nav.messages": "옛 메시지",
   "title.messages": "옛 메시지",
   "notify.oldMessage": "보관된 대화가 하나 더 열렸습니다. 언제 저장했는지는 기억나지 않는다.",

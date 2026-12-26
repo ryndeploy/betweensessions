@@ -27,31 +27,34 @@ window.DIALOGUE.ko = {
         nodes: {
           n1: {
             lines: [
-              "처음 뵙겠습니다, {player} 님. 저는 {claireFull}입니다. 오늘 상담을 신청해 주셔서 감사합니다.",
+              "처음 뵙겠습니다, {player} 님. 저는 {claireFull}입니다ㅎㅎ 오늘 상담을 신청해 주셔서 감사해요.",
               { text: "신청서에 주변 사람이나 상황을 계속 의심하게 된다고 적어 주셨습니다. 그 불안한 마음도 판단하지 않고 천천히 함께 살펴보겠습니다.", cond: { reasonAny: ["paranoia"] } },
               { text: "신청서에 불안이나 공황을 적어 주셨습니다. 몸이 먼저 반응하는 순간이 있었다면 나중에 천천히 이야기해 주세요.", cond: { reasonAny: ["anxiety", "panic"], reasonNone: ["paranoia"] } },
               { text: "신청서에 사람과 가깝게 지내는 것이 힘들다고 적어 주셨습니다. 관계 이야기는 편한 만큼만 해 주셔도 됩니다.", cond: { reasonAny: ["relations"], reasonNone: ["paranoia", "anxiety", "panic"] } },
-              "편안한 마음으로 이야기하셔도 괜찮습니다. 먼저, 오늘은 어떤 이유로 상담을 신청하게 되셨나요?"
+              "편안한 마음으로 이야기하셔도 괜찮아요. 음... 먼저, 오늘은 어떤 이유로 상담을 신청하게 되셨나요?"
             ],
             choices: [
               { text: "요즘 계속 우울하고, 아무것도 하고 싶지 않습니다.", next: "n2", set: ["low_mood"] },
-              { text: "이유는 잘 모르겠습니다. 모든 것이 텅 비어 있는 느낌입니다.", next: "n2", set: ["empty_feeling"] }
+              { text: "이유는 잘 모르겠습니다. 모든 것이 텅 비어 있는 느낌입니다.", next: "n2", set: ["empty_feeling"] },
+              { text: "요즘 잠도 잘 안 오고... 그냥 다 귀찮아요.", next: "n2", set: ["low_mood"] },
+              { text: "솔직히 저도 잘 모르겠어요ㅎㅎ 그냥 누군가랑 얘기해 보고 싶었어요.", next: "n2", set: ["empty_feeling"] }
             ]
           },
           n2: {
             lines: [
-              { text: "많이 지치셨겠습니다. 말씀해 주셔서 고맙습니다.", cond: { flag: "low_mood" } },
-              { text: "텅 비어 있는 느낌이라고 하셨군요. 쉽게 설명하기 어려운 감정이지요.", cond: { flag: "empty_feeling" } },
+              { text: "많이 지치셨겠어요... 말씀해 주셔서 고맙습니다.", cond: { flag: "low_mood" } },
+              { text: "텅 비어 있는 느낌이라고 하셨군요... 쉽게 설명하기 어려운 감정이지요.", cond: { flag: "empty_feeling" } },
               "이런 상태가 시작된 지는 얼마나 되셨나요?"
             ],
             choices: [
               { text: "몇 달 정도 된 것 같습니다.", next: "n3" },
-              { text: "정확히 언제부터인지 모르겠습니다. 어느 순간부터 그랬습니다.", next: "n3", set: ["memory_gap_vague"] }
+              { text: "정확히 언제부터인지 모르겠습니다. 어느 순간부터 그랬습니다.", next: "n3", set: ["memory_gap_vague"] },
+              { text: "2주 정도 그랬던 것 같기도 하고요... 잘 모르겠어요.", next: "n2y" }
             ]
           },
           n3: {
             lines: [
-              "이야기해 주셔서 고맙습니다. 한 가지만 조심스럽게 여쭙겠습니다.",
+              "이야기해 주셔서 고마워요. 음... 한 가지만 조심스럽게 여쭙겠습니다.",
               "이런 상태가 이어지는 동안, 스스로를 해치고 싶다는 생각이 든 적이 있으신가요?"
             ],
             choices: [
@@ -73,19 +76,21 @@ window.DIALOGUE.ko = {
             ],
             choices: [
               { text: "오래된 친구가 있었습니다.", next: "n5", set: ["friend_mentioned"], stage: 2 },
-              { text: "지금은 딱히 없는 것 같습니다.", next: "n6", set: ["alone_feeling"] }
+              { text: "지금은 딱히 없는 것 같습니다.", next: "n6", set: ["alone_feeling"] },
+              { text: "가족이 있긴 한데... 자주 연락하진 않아요.", next: "n6", set: ["alone_feeling"] }
             ]
           },
           n5: {
-            lines: ["'있었다'고 말씀하셨네요. 그분은 어떤 분이었나요?"],
+            lines: ["'있었다'고 말씀하셨네요... 그분은 어떤 분이었나요?"],
             choices: [
               { text: "저를 이해해 주던 유일한 사람이었습니다.", next: "n5b", set: ["friend_understood"] },
-              { text: "소중한 사람이었는데, 이상하게 구체적인 기억이 나지 않습니다.", next: "n5b", set: ["friend_blur", "memory_gap"] }
+              { text: "소중한 사람이었는데, 이상하게 구체적인 기억이 나지 않습니다.", next: "n5b", set: ["friend_blur", "memory_gap"] },
+              { text: "같이 있으면 말을 안 해도 편한 사람이었어요.", next: "n5b", set: ["friend_understood"] }
             ]
           },
           n5b: {
             lines: [
-              { text: "그렇게 소중한 분이셨군요.", cond: { flag: "friend_understood" } },
+              { text: "그렇게 소중한 분이셨군요...", cond: { flag: "friend_understood" } },
               { text: "기억이 흐릿하다는 사실이 더 마음 아프게 느껴지실 수도 있겠습니다.", cond: { flag: "friend_blur" } },
               "지금은 그분과 연락하고 지내시나요?"
             ],
@@ -95,16 +100,16 @@ window.DIALOGUE.ko = {
             ]
           },
           n5c: {
-            lines: ["알겠습니다. 이야기하고 싶어지실 때 말씀해 주세요. 서두르지 않으셔도 됩니다."],
+            lines: ["알겠어요ㅎㅎ 이야기하고 싶어지실 때 말씀해 주세요. 서두르지 않으셔도 됩니다."],
             next: "n7"
           },
           n6: {
-            lines: ["그렇군요. 혼자라고 느끼는 시간이 길었을 것 같습니다."],
+            lines: ["그렇겠군요... 혼자라고 느끼는 시간이 길었을 것 같아요."],
             next: "n7"
           },
           n7: {
             lines: [
-              "오늘 이야기해 주셔서 감사합니다. 쉽지 않은 시간이었을 텐데요.",
+              "오늘 이야기해 주셔서 감사합니다ㅎㅎ 이렇게 대화 나누는 것도 쉽지 않았을 텐데요.",
               "다음 상담까지 규칙적인 수면과 식사를 챙기시고, 짧게라도 일기를 써 보시기를 권해 드립니다."
             ],
             end: true,
@@ -137,31 +142,35 @@ window.DIALOGUE.ko = {
             ],
             choices: [
               { text: "대체로 아침에 일어납니다.", next: "d2" },
-              { text: "일정하지 않습니다. 하루가 어떻게 지나갔는지 모를 때도 있습니다.", next: "d2", set: ["time_loss"], stage: 2 }
+              { text: "일정하지 않습니다. 하루가 어떻게 지나갔는지 모를 때도 있습니다.", next: "d2", set: ["time_loss"], stage: 2 },
+              { text: "요즘은 점심 다 돼서 일어나는 날이 많습니다.", next: "d2" }
             ]
           },
           d2: {
             lines: [
-              { text: "하루가 지나간 것을 모른다는 말씀이군요. 기록해 두겠습니다.", cond: { flag: "time_loss" } },
+              { text: "하루가 지나간 것을 모른다는 말씀이군요... 기록해 두겠습니다.", cond: { flag: "time_loss" } },
               "수면은 어떻습니까? 잠드는 데 시간이 걸립니까?"
             ],
             choices: [
               { text: "잠은 드는 편이지만 개운하지 않습니다.", next: "d3" },
-              { text: "자주 깨고, 깼을 때 시간이 꽤 지나 있기도 합니다.", next: "d3", set: ["time_loss"], stage: 2 }
+              { text: "자주 깨고, 깼을 때 시간이 꽤 지나 있기도 합니다.", next: "d3", set: ["time_loss"], stage: 2 },
+              { text: "잠드는 데 한두 시간은 걸리는 것 같습니다...", next: "d3" }
             ]
           },
           d3: {
             lines: ["식사와 활동량은 어떻습니까?"],
             choices: [
               { text: "식사는 거르는 날이 많고, 대부분 누워서 지냅니다.", next: "d4" },
-              { text: "그럭저럭 챙기는 편입니다.", next: "d4" }
+              { text: "그럭저럭 챙기는 편입니다.", next: "d4" },
+              { text: "하루 한 끼 정도요. 배가 별로 안 고파서...", next: "d4" }
             ]
           },
           d4: {
             lines: ["집에서는 주로 무엇을 하며 시간을 보냅니까?"],
             choices: [
               { text: "집 안을 정리하곤 합니다. 언제 샀는지 기억나지 않는 물건이 있기도 합니다.", next: "d5", set: ["unknown_items"] },
-              { text: "특별한 것은 없습니다. 쉬는 시간이 대부분입니다.", next: "d5" }
+              { text: "특별한 것은 없습니다. 쉬는 시간이 대부분입니다.", next: "d5" },
+              { text: "창밖을 자주 보곤 합니다. 그러다 보면 시간이 금방 갑니다.", next: "d5", set: ["time_loss"] }
             ]
           },
           d5: {
@@ -211,12 +220,13 @@ window.DIALOGUE.ko = {
             ],
             choices: [
               { text: "어제 저녁에 있었던 일은 기억납니다.", next: "e2" },
-              { text: "최근 일도 대체로 흐릿합니다.", next: "e2", set: ["recent_blur"] }
+              { text: "최근 일도 대체로 흐릿합니다.", next: "e2", set: ["recent_blur"] },
+              { text: "그저께 장을 봤던 것 같기도 하고... 정확하진 않아요.", next: "e2", set: ["recent_blur"] }
             ]
           },
           e2: {
             lines: [
-              "그렇군요. 그렇다면 조금 더 오래된 기억은 어떻습니까? 어린 시절에서 가장 선명한 장면이 있으십니까?"
+              "그렇군요... 그렇다면 조금 더 오래된 기억은 어떻습니까? 어린 시절에서 가장 선명한 장면이 있으십니까?"
             ],
             choices: [
               { text: "어린 시절은 비교적 또렷합니다.", next: "e3" },
@@ -231,10 +241,11 @@ window.DIALOGUE.ko = {
             ]
           },
           e3a: {
-            lines: ["그 시점이 대략 언제인지 기억하십니까? 정확한 날짜가 아니어도 괜찮습니다."],
+            lines: ["그 시점이... 대략 언제인지 기억하십니까? 정확한 날짜가 아니어도 괜찮습니다."],
             choices: [
               { text: "계절도 정확하지 않습니다. 그냥 어느 순간부터입니다.", next: "e4" },
-              { text: "그 무렵 누군가와 함께 있었던 것 같은데, 누구였는지는 흐릿합니다.", next: "e4", set: ["gap_person"] }
+              { text: "그 무렵 누군가와 함께 있었던 것 같은데, 누구였는지는 흐릿합니다.", next: "e4", set: ["gap_person"] },
+              { text: "몇 달은 된 것 같은데... 그 전후가 잘 이어지지 않아요.", next: "e4" }
             ]
           },
           e3b: {
@@ -250,12 +261,14 @@ window.DIALOGUE.ko = {
             ],
             choices: [
               { text: "무기력합니다.", next: "e5" },
-              { text: "공허합니다.", next: "e5" }
+              { text: "공허합니다.", next: "e5" },
+              { text: "그냥... 좀 피곤해요.", next: "e5" },
+              { text: "조금 긴장돼요ㅎㅎ", next: "e5" }
             ]
           },
           e5: {
             lines: [
-              "감사합니다. 오늘 확인한 내용은 상담 기록에 정리해 두겠습니다.",
+              "감사합니다ㅎㅎ 오늘 확인한 내용은 상담 기록에 정리해 두겠습니다.",
               "다음 상담 전에 일기를 써 보시면 기억을 정리하는 데 도움이 됩니다."
             ],
             end: true,
@@ -291,14 +304,16 @@ window.DIALOGUE.ko = {
             ],
             choices: [
               { text: "의욕이 없고, 아무것도 느껴지지 않는 날이 많습니다.", next: "a2" },
-              { text: "무언가를 잃어버린 것 같은데, 그게 무엇인지 모르겠습니다.", next: "a2", set: ["lost_something"] }
+              { text: "무언가를 잃어버린 것 같은데, 그게 무엇인지 모르겠습니다.", next: "a2", set: ["lost_something"] },
+              { text: "잠을 자도 피곤하고... 하루가 그냥 흘러갑니다.", next: "a2" }
             ]
           },
           a2: {
-            lines: ["그렇군요. 그런 느낌이 시작된 시기를 짚어 볼 수 있을까요?"],
+            lines: ["그렇군요... 그런 느낌이 시작된 시기를 짚어 볼 수 있을까요?"],
             choices: [
               { text: "정확히는 모르겠습니다. 어느 시점 이후로 기억이 끊겨 있습니다.", next: "a3", set: ["memory_gap"] },
-              { text: "꽤 오래된 것 같습니다.", next: "a3" }
+              { text: "꽤 오래된 것 같습니다.", next: "a3" },
+              { text: "몇 주... 아니, 더 됐을지도 모르겠습니다.", next: "a3" }
             ]
           },
           a3: {

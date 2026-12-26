@@ -4,14 +4,22 @@
 window.STRINGS = window.STRINGS || {};
 window.STRINGS.ko = window.STRINGS.ko || {};
 Object.assign(window.STRINGS.ko, {
-  "nav.contacts": "연락",
-  "title.contacts": "연락",
+  "nav.contacts": "비톡",
+  "title.contacts": "비톡",
   "nav.compare": "기록 대조",
   "title.compare": "기록 대조",
   "action.reply": "연락에 답장하기",
   "action.compare": "기록 대조하기",
 
   /* ---------- 연락 ---------- */
+  "bt.name": "비톡",
+  "bt.friends": "친구",
+  "bt.chats": "채팅",
+  "bt.close": "닫기",
+  "bt.noFriends": "아직 친구가 없습니다.",
+  "bt.noChat": "아직 나눈 대화가 없습니다.",
+  "bt.pick": "보낼 답장을 위에서 고르세요. (답장 하나에 2분)",
+  "bt.inputOff": "메시지 입력",
   "ct.heading": "받은 연락",
   "ct.lead": "상담 사이에 온 메시지입니다. 답장 하나에 2분이 소요됩니다. 다음 날 아침까지 답장하지 않으면 읽지 않은 것으로 처리됩니다.",
   "ct.empty": "아직 받은 연락이 없습니다.",

@@ -63,7 +63,7 @@ const VIEWS = {
     const due = State.pendingForms();
     const dueHtml = due.length
       ? `<div class="home-due"><ul class="schedule-list">${due.map(f => `
-          <li class="schedule-item">
+          <li class="schedule-item task-row" data-action="forms" role="button" tabindex="0" title="${t("home.taskOpen")}">
             <span class="schedule-time">${t("home.task")}</span>
             <span class="schedule-name">${f.title} · ${Names.display(f.counselor)}</span>
             <span class="tag">${t("forms.status." + (Object.keys((State.formState(f.id) || {}).draft || {}).length ? "draft" : "new"))}</span>
@@ -115,23 +115,29 @@ const VIEWS = {
         </section>`
       : "";
 
+    // 홈은 스크롤 없이 한 화면에: 왼쪽에 인사·일정·밤사이 소식, 오른쪽에 행동 (12-26, 룡)
     return `
-      ${flash}
-      ${guide}
-      ${overnight}
-      <section class="panel">
-        <h2 class="home-greeting">${t(greetKey)}</h2>
-        <p class="muted home-lead">${t("home.lead")}</p>
-      </section>
-      <section class="panel">
-        <div class="panel-head"><h2>${t("home.scheduleHeading")}</h2></div>
-        ${scheduleHtml}
-        ${dueHtml}
-      </section>
-      <section class="panel">
-        <div class="panel-head"><h2>${t("home.actionsHeading")}</h2></div>
-        ${groupsHtml}
-      </section>`;
+      <div class="home-wrap">
+        <div class="home-col home-left">
+          ${flash}
+          <section class="panel">
+            <h2 class="home-greeting">${t(greetKey)}</h2>
+            <p class="muted home-lead">${t("home.lead")}</p>
+          </section>
+          ${overnight}
+          <section class="panel">
+            <div class="panel-head"><h2>${t("home.scheduleHeading")}</h2></div>
+            ${scheduleHtml}
+            ${dueHtml}
+          </section>
+        </div>
+        <div class="home-col home-right">
+          <section class="panel">
+            <div class="panel-head"><h2>${t("home.actionsHeading")}</h2></div>
+            ${groupsHtml}
+          </section>
+        </div>
+      </div>`;
   },
 
   survey() {
@@ -477,6 +483,11 @@ const VIEWS = {
     const sure = VIEW_STATE.resetPending;
     let amb = true;
     try { amb = localStorage.getItem("bs.ambient") !== "off"; } catch (e) { /* 기본값 켬 */ }
+    let sfxOn = true, sfxVol = 0.8;
+    try {
+      sfxOn = localStorage.getItem("bs.sfx") !== "off";
+      if (localStorage.getItem("bs.sfxVol") !== null) sfxVol = Math.max(0, Math.min(1, Number(localStorage.getItem("bs.sfxVol")) || 0));
+    } catch (e) { /* 기본값 */ }
     const full = !!(document.fullscreenElement || document.webkitFullscreenElement);
     return `
       <section class="panel">
@@ -494,6 +505,17 @@ const VIEWS = {
           <button class="btn" type="button" data-ambient="off" aria-pressed="${!amb}">${t("settings.ambientOff")}</button>
         </div>
         <p class="muted small">${t("settings.ambientNote")}</p>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><h2>${t("settings.sfxHeading")}</h2></div>
+        <div class="dev-row" role="group" aria-label="${t("settings.sfxHeading")}">
+          <button class="btn" type="button" data-sfx="on" aria-pressed="${sfxOn}">${t("settings.sfxOn")}</button>
+          <button class="btn" type="button" data-sfx="off" aria-pressed="${!sfxOn}">${t("settings.sfxOff")}</button>
+        </div>
+        <label class="vol-row"><span>${t("settings.volume")}</span>
+          <input type="range" id="sfx-vol" min="0" max="100" step="5" value="${Math.round(sfxVol * 100)}" aria-label="${t("settings.volume")}">
+          <output id="sfx-vol-out">${Math.round(sfxVol * 100)}</output></label>
+        <p class="muted small">${t("settings.sfxNote")}</p>
       </section>
       <section class="panel">
         <div class="panel-head"><h2>${t("settings.speedHeading")}</h2></div>
@@ -878,6 +900,20 @@ const VIEW_BIND = {
       try { localStorage.setItem("bs.ambient", btn.dataset.ambient); } catch (e) { /* 이번 실행에만 */ }
       game.refresh();
     }));
+    document.querySelectorAll("[data-sfx]").forEach(btn => btn.addEventListener("click", () => {
+      try { localStorage.setItem("bs.sfx", btn.dataset.sfx); } catch (e) { /* 이번 실행에만 */ }
+      if (btn.dataset.sfx === "on" && window.SFX) SFX.preview();
+      game.refresh();
+    }));
+    const vol = document.getElementById("sfx-vol");
+    if (vol) {
+      vol.addEventListener("input", () => {
+        try { localStorage.setItem("bs.sfxVol", String(Number(vol.value) / 100)); } catch (e) { /* 이번 실행에만 */ }
+        const o = document.getElementById("sfx-vol-out"); if (o) o.textContent = vol.value;
+        if (window.SFX) SFX.setVolume();
+      });
+      vol.addEventListener("change", () => { if (window.SFX) SFX.preview(); });
+    }
     document.querySelectorAll("[data-speed]").forEach(btn => {
       btn.addEventListener("click", () => {
         Chat.speed = Number(btn.dataset.speed);

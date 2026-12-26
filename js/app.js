@@ -92,8 +92,8 @@
   function buildAside() {
     // 오른쪽 바: 오늘 일정 + 앞으로 잡힌 상담 예약 (다른 날은 날짜를 함께 표시)
     const st = State.state;
-    const schedule = State.scheduleToday().concat(
-      (st.appointments || []).filter(a => !a.done && a.day > st.day).sort((a, b) => a.day - b.day || a.start - b.start));
+    // 오른쪽 '오늘의 일정'에는 오늘 일정만 보인다. 다음 날 이후 예약은 상담 화면에서 본다 (12-26, 룡)
+    const schedule = State.scheduleToday();
     const whenOf = a => a.day === st.day ? "" : `<span class="schedule-day">${a.day === st.day + 1 ? t("sess.tomorrow") : State.dayLabel(a.day)}</span>`;
     const scheduleHtml = schedule.length
       ? `<ul class="schedule-list compact">${schedule.map(a => `

@@ -35,8 +35,8 @@
   // 예약 화면에는 그 상담사의 가장 가까운 근무일 두 날의 시각이 보인다. 이미 상담이 잡힌 날은 빠진다.
   function metToday() { return S().sessionsDone.some(r => r.day === S().day); }
 
-  // 시각: 오전 8시부터 밤 9시까지, 이른 시간도 고를 수 있다. except 는 시간을 바꿀 때의 원래 예약(그 날도 고를 수 있게 한다).
-  const SLOT_HOURS = [8, 9, 10, 14, 16, 17.5, 19, 21];
+  // 시각: 오전 8시부터 밤 9시까지. 상담사·날짜마다 열린 시각이 다르다 (State.openTimes, 12-26).
+  // except 는 시간을 바꿀 때의 원래 예약(그 날도 고를 수 있게 한다).
   function slotsFor(counselor, except) {
     const s = S();
     const out = [];
@@ -45,7 +45,7 @@
     const days = State.workDaysFrom(counselor, s.day).filter(d => !taken(d)).slice(0, 2);
     days.forEach(d => {
       const first = d === s.day ? Math.ceil((s.minutes + 30) / 30) * 30 : 8 * 60;
-      SLOT_HOURS.map(h => Math.round(h * 60)).filter(m => m >= first && m <= 21 * 60)
+      State.openTimes(counselor, d).filter(m => m >= first && m <= 21 * 60)
         .filter(m => !(except && except.day === d && except.start === m))
         .forEach(m => out.push({ day: d, start: m }));
     });

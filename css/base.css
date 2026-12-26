@@ -14,7 +14,7 @@ html, body {
 
 body {
   font-family: var(--font, "Pretendard", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif);
-  font-size: 18px;
+  font-size: 16px;
   line-height: 1.5;
   color: var(--text, #1f2d3d);
   background: var(--bg, #f5f8fb);
@@ -78,7 +78,7 @@ button { font: inherit; }
 
 .aside-heading {
   margin: 0 0 8px;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
   letter-spacing: .04em;
   text-transform: uppercase;
@@ -86,7 +86,7 @@ button { font: inherit; }
 }
 
 .aside-time {
-  font-size: 25px;
+  font-size: 23px;
   font-weight: 700;
 }
 
@@ -123,7 +123,7 @@ button { font: inherit; }
   display: grid;
   place-items: center;
   font-weight: 700;
-  font-size: 22px;
+  font-size: 20px;
   margin-bottom: 8px;
 }
 
@@ -147,12 +147,12 @@ button { font: inherit; }
   border-radius: 10px;
   color: inherit;
   text-decoration: none;
-  font-size: 14px;
+  font-size: 13px;
   transition: background-color .2s ease, color .2s ease;
 }
 
 .rail-link .rail-icon {
-  font-size: 22px;
+  font-size: 20px;
   line-height: 1;
 }
 
@@ -184,7 +184,7 @@ button { font: inherit; }
 
 .topbar-title {
   margin: 0;
-  font-size: 21px;
+  font-size: 19px;
   font-weight: 700;
 }
 
@@ -221,7 +221,7 @@ button { font: inherit; }
   border-radius: 999px;
   background: var(--danger, #d9534f);
   color: #fff;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
 }
 
@@ -233,7 +233,7 @@ button { font: inherit; }
   color: #fff;
   display: grid;
   place-items: center;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 700;
 }
 
@@ -260,7 +260,7 @@ button { font: inherit; }
 .notify-item {
   padding: 10px;
   border-radius: 8px;
-  font-size: 16px;
+  font-size: 14px;
 }
 
 .notify-item + .notify-item {
@@ -268,7 +268,7 @@ button { font: inherit; }
 }
 
 .notify-item .muted {
-  font-size: 15px;
+  font-size: 14px;
 }
 
 /* ---------- 중앙 콘텐츠 영역 ---------- */
@@ -296,7 +296,7 @@ button { font: inherit; }
 
 .panel-head h2 {
   margin: 0;
-  font-size: 20px;
+  font-size: 18px;
 }
 
 .muted {
@@ -366,7 +366,7 @@ a.btn {
 }
 
 .session-meta {
-  font-size: 15px;
+  font-size: 14px;
   color: var(--muted, #6b7a8c);
   margin-top: 4px;
 }
@@ -409,7 +409,7 @@ a.btn {
 }
 
 .table th {
-  font-size: 15px;
+  font-size: 14px;
   color: var(--muted, #6b7a8c);
   font-weight: 600;
 }
@@ -439,7 +439,7 @@ a.btn {
 }
 
 .form label {
-  font-size: 15px;
+  font-size: 14px;
   color: var(--muted, #6b7a8c);
 }
 
@@ -469,7 +469,7 @@ a.btn {
 /* ---------- 홈: 일정, 활동, 배너 ---------- */
 .home-greeting {
   margin: 0 0 4px;
-  font-size: 25px;
+  font-size: 23px;
 }
 
 .home-lead {
@@ -506,7 +506,7 @@ a.btn {
 .schedule-list.compact .schedule-item {
   padding: 8px 10px;
   gap: 8px;
-  font-size: 16px;
+  font-size: 14px;
   flex-wrap: wrap;
 }
 
@@ -520,7 +520,7 @@ a.btn {
 }
 
 .tag {
-  font-size: 14px;
+  font-size: 13px;
   padding: 2px 8px;
   border-radius: 999px;
   background: var(--accent-soft, #e8f0fb);
@@ -538,7 +538,7 @@ a.btn {
 
 .group-heading {
   margin: 0 0 8px;
-  font-size: 16px;
+  font-size: 14px;
   color: var(--muted, #6b7a8c);
   font-weight: 600;
 }
@@ -573,7 +573,7 @@ a.btn {
 }
 
 .action-min {
-  font-size: 15px;
+  font-size: 14px;
   color: var(--muted, #6b7a8c);
   white-space: nowrap;
 }
@@ -604,7 +604,7 @@ a.btn {
 
 .modal h2 {
   margin: 0 0 8px;
-  font-size: 22px;
+  font-size: 20px;
 }
 
 .modal-pending {
@@ -613,7 +613,7 @@ a.btn {
   border-radius: 10px;
   padding: 10px 14px;
   margin: 12px 0;
-  font-size: 16px;
+  font-size: 14px;
 }
 
 .modal-pending ul {
@@ -649,7 +649,7 @@ a.btn {
 }
 
 .auth-brand {
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 700;
   letter-spacing: .14em;
   color: var(--accent, #3a7bd5);
@@ -658,12 +658,12 @@ a.btn {
 .auth-tagline {
   margin: 4px 0 20px;
   color: var(--muted, #6b7a8c);
-  font-size: 16px;
+  font-size: 14px;
 }
 
 .auth-title {
   margin: 0 0 12px;
-  font-size: 25px;
+  font-size: 23px;
 }
 
 .auth-lead {
@@ -683,7 +683,7 @@ a.btn {
 
 .auth-note {
   margin: 16px 0 0;
-  font-size: 15px;
+  font-size: 14px;
   color: var(--muted, #6b7a8c);
   text-align: center;
 }
@@ -691,14 +691,14 @@ a.btn {
 .field label,
 .reasons legend {
   display: block;
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 600;
   margin-bottom: 4px;
   color: var(--text, #1f2d3d);
 }
 
 .field .hint {
-  font-size: 15px;
+  font-size: 14px;
   color: var(--muted, #6b7a8c);
   margin-top: 4px;
 }
@@ -706,12 +706,12 @@ a.btn {
 .field-error,
 .form-error {
   margin: 4px 0 0;
-  font-size: 15px;
+  font-size: 14px;
   color: var(--danger, #d9534f);
 }
 
 .form-error {
-  font-size: 16px;
+  font-size: 14px;
 }
 
 .form select {
@@ -754,7 +754,7 @@ a.btn {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 16px;
+  font-size: 14px;
   cursor: pointer;
 }
 
@@ -765,7 +765,7 @@ a.btn {
 .avatar.big {
   width: 56px;
   height: 56px;
-  font-size: 28px;
+  font-size: 26px;
 }
 
 .profile-card {
@@ -780,7 +780,7 @@ a.btn {
 }
 
 .profile-name {
-  font-size: 25px;
+  font-size: 23px;
   font-weight: 700;
 }
 
@@ -838,11 +838,11 @@ a.btn {
   align-items: center;
   gap: 8px;
   font-weight: 700;
-  font-size: 19px;
+  font-size: 17px;
 }
 
 .slot-main {
-  font-size: 22px;
+  font-size: 20px;
   font-weight: 700;
 }
 
@@ -880,8 +880,8 @@ a.btn {
 .cn-card:hover, .rec-item:hover { border-color: var(--accent); }
 .cn-card.on, .rec-item.on { border-color: var(--accent); background: var(--accent-soft); }
 .cn-name { font-weight: 700; }
-.cn-spec { font-size: 16px; color: var(--muted); }
-.small { font-size: 16px; }
+.cn-spec { font-size: 14px; color: var(--muted); }
+.small { font-size: 14px; }
 .profile-dl { display: grid; grid-template-columns: 110px 1fr; gap: 6px 12px; margin: 0 0 12px; }
 .profile-dl dt { color: var(--muted); }
 .profile-dl dd { margin: 0; }
@@ -895,11 +895,11 @@ a.btn {
 .chat-log.static { max-height: none; min-height: 0; }
 .msg { max-width: 78%; display: flex; flex-direction: column; gap: 2px; }
 .msg p { margin: 0; padding: 10px 14px; border-radius: 14px; line-height: 1.55; }
-.msg .who { font-size: 15px; color: var(--muted); }
+.msg .who { font-size: 14px; color: var(--muted); }
 .msg.them p { background: var(--accent-soft); border-top-left-radius: 4px; }
 .msg.me { align-self: flex-end; align-items: flex-end; }
 .msg.me p { background: var(--accent); color: #fff; border-top-right-radius: 4px; }
-.msg.sys { align-self: center; max-width: 100%; font-size: 15px; color: var(--muted); }
+.msg.sys { align-self: center; max-width: 100%; font-size: 14px; color: var(--muted); }
 .dots { display: inline-flex; gap: 3px; margin-left: 6px; }
 .dots i { width: 5px; height: 5px; border-radius: 50%; background: var(--muted); animation: blink 1s infinite; }
 .dots i:nth-child(2) { animation-delay: .2s; }
@@ -912,7 +912,7 @@ a.btn {
 
 /* ---------- 설문 ---------- */
 .likert-row { display: flex; gap: 6px; }
-.likert { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; font-size: 15px; color: var(--muted); }
+.likert { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; font-size: 14px; color: var(--muted); }
 .likert input { accent-color: var(--accent); }
 .survey-table td:nth-child(3) { white-space: nowrap; }
 .tag.conflict-confirmed { background: var(--accent-soft); color: var(--danger); border-color: var(--danger); font-weight: 700; }
@@ -922,7 +922,7 @@ a.btn {
 .reading-preview { color: var(--accent); min-height: 1.2em; }
 .reason-item { align-items: flex-start; }
 .reason-item span { display: flex; flex-direction: column; gap: 2px; }
-.reason-desc { color: var(--muted); font-weight: 400; font-size: 16px; }
+.reason-desc { color: var(--muted); font-weight: 400; font-size: 14px; }
 
 /* ---------- 오른쪽 패널의 인벤토리 (항상 표시) ---------- */
 .aside-inventory { margin-top: auto; }
