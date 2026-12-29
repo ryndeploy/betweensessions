@@ -584,6 +584,7 @@ const VIEWS = {
         <div class="dev-row">
           <button class="btn primary" type="button" data-restart>${t("ending.restart")}</button>
           <a class="btn" href="#/save">${t("ending.toSave")}</a>
+          <button class="btn" type="button" data-to-records>${t("ending.toRecords")}</button>
         </div>
       </section>`;
   }
@@ -1070,6 +1071,7 @@ const VIEW_BIND = {
       // 같은 결말의 진행이 남아 있으면 이어서, 아니면(또는 '처음부터') 새로 시작한다
       if (a.hasAttribute("data-ep-fresh") || !ep || ep.set !== set || ep.done) epBegin(set);
     }));
+    document.querySelectorAll("[data-to-records]").forEach(btn => btn.addEventListener("click", () => { if (window.Title) Title.show("records"); }));
     document.querySelectorAll("[data-restart]").forEach(btn => {
       btn.addEventListener("click", () => {
         State.reset();

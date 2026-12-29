@@ -178,10 +178,54 @@
     return { nodes };
   }
 
+  // ---------- 비톡 먼저 보내기 (12-30) ----------
+  // 상담사에게 정해진 문장 하나를 먼저 보낸다. 2분, 상담사마다 하루 한 번. 답장은 게임 시간으로 10~30분 뒤에 온다.
+  // 이야기 갈래 플래그는 건드리지 않는다. '늦을 것 같아요'만 오늘 예약을 30분 더 기다리게 한다.
+  const SEND_ORDER = ["late", "reschedule", "homework", "hello"];
+  function todayAppt(s, to) {
+    return (s.appointments || []).find(a => !a.done && a.day === s.day && a.counselorId === to && !(s.active && s.active.apptId === a.id));
+  }
+  function sendOptions(to) {
+    const s = S();
+    if (COUNSELORS.indexOf(to) < 0) return [];
+    if ((s.btSentDay || {})[to] === s.day) return [];
+    const ok = { hello: true };
+    const ap = todayAppt(s, to);
+    if (ap && !ap.lateExtra && s.minutes <= ap.start + State.LATE_LIMIT) ok.late = true;
+    if ((s.appointments || []).some(a => !a.done && a.counselorId === to)) ok.reschedule = true;
+    if ((window.FORMS || []).some(f => f.counselor === to && s.forms && s.forms[f.id])) ok.homework = true;
+    return SEND_ORDER.filter(k => ok[k]);
+  }
+  function send(to, kind) {
+    const s = S();
+    if (State.inSession()) return { ok: false, reason: "session" };
+    if (sendOptions(to).indexOf(kind) < 0) return { ok: false, reason: "none" };
+    const res = State.perform("reply");
+    if (!res.ok) return res;
+    s.btOut = s.btOut || [];
+    s.btSentDay = s.btSentDay || {};
+    const wait = 10 + ((s.day * 7 + s.minutes + to.length * 3 + kind.length * 5) % 21);
+    s.btOut.push({ to, kind, day: s.day, minute: s.minutes, replyAt: s.minutes + wait, replied: false, seen: true, rDay: null, rMinute: null });
+    s.btSentDay[to] = s.day;
+    if (kind === "late") { const ap = todayAppt(s, to); if (ap) ap.lateExtra = 30; }
+    State.touch();
+    return { ok: true };
+  }
+  function deliverReplies(s) {
+    (s.btOut || []).forEach(o => {
+      if (o.replied) return;
+      if (s.day > o.day || s.minutes >= o.replyAt) {
+        o.replied = true; o.seen = false;
+        o.rDay = s.day; o.rMinute = s.day > o.day ? s.minutes : Math.min(s.minutes, o.replyAt);
+      }
+    });
+  }
+
   State.registerTickHook(deliver);
+  State.registerTickHook(deliverReplies);
   State.registerDayHook(morning);
 
-  window.Between = { CONTACTS, CX, sources, judge, compare, reply, preFor, fromName, found, raised };
+  window.Between = { CONTACTS, CX, sources, judge, compare, reply, preFor, fromName, found, raised, sendOptions, send };
 
   if (typeof VIEWS === "undefined") return;   // 화면 없이 불러온 경우(테스트)
 

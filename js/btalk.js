@@ -48,6 +48,7 @@
     const seen = new Set(S().oldMessagesSeen || []);
     return omOpened().filter(id => !seen.has(id)).length;
   }
+  function outsTo(id) { return (S().btOut || []).filter(o => o.to === id); }
   function contactsFrom(from) {
     return (S().contacts || []).filter(c => { const d = defOf(c.id); return d && d.from === from; });
   }
@@ -62,17 +63,32 @@
     }
     const froms = [];
     (S().contacts || []).forEach(c => { const d = defOf(c.id); if (d && froms.indexOf(d.from) < 0) froms.push(d.from); });
+    (S().btOut || []).forEach(o => { if (froms.indexOf(o.to) < 0) froms.push(o.to); });
     froms.forEach(from => {
+      const ev = events(from);
+      const last = ev[ev.length - 1];
       const list = contactsFrom(from);
-      const last = list[list.length - 1];
-      const preview = last.reply !== null ? t("ct." + last.id + ".r" + last.reply) : fill(t("ct." + last.id + ".text"));
-      out.push({ id: from, preview, when: State.dayLabel(last.day) + " " + State.fmtTime(last.minute),
-        sortKey: last.day * 10000 + last.minute, unread: list.filter(c => !c.seen).length,
+      const unread = list.filter(c => !c.seen).length + outsTo(from).filter(o => o.replied && !o.seen).length;
+      out.push({ id: from, preview: last.preview, when: State.dayLabel(last.day) + " " + State.fmtTime(last.minute),
+        sortKey: last.day * 10000 + last.minute, unread,
         open: list.some(c => c.reply === null && !c.skipped) });
     });
     return out.sort((a, b) => b.sortKey - a.sortKey);
   }
   function fill(text) { return window.fillText ? window.fillText(text) : text; }
+  // 대화방 한 곳의 메시지들을 시간순으로: 받은 연락(+내 답장), 내가 먼저 보낸 것(+상담사 답장)
+  function events(id) {
+    const ev = [];
+    contactsFrom(id).forEach(c => {
+      ev.push({ day: c.day, minute: c.minute, kind: "in", c,
+        preview: c.reply !== null ? t("ct." + c.id + ".r" + c.reply) : fill(t("ct." + c.id + ".text")) });
+    });
+    outsTo(id).forEach(o => {
+      ev.push({ day: o.day, minute: o.minute, kind: "out", o, preview: t("bt.out." + o.kind) });
+      if (o.replied) ev.push({ day: o.rDay, minute: o.rMinute, kind: "rep", o, preview: fill(t("bt.rep." + id + "." + o.kind)) });
+    });
+    return ev.sort((a, b) => a.day - b.day || a.minute - b.minute);
+  }
   function friends() {
     const s = S();
     const list = [];
@@ -143,9 +159,15 @@
       }).join("");
     }
     let lastDay = null;
-    return contactsFrom(id).map(c => {
-      const date = c.day !== lastDay ? `<div class="bt-date">${esc(State.dayLabel(c.day))}</div>` : "";
-      lastDay = c.day;
+    return events(id).map(e => {
+      const date = e.day !== lastDay ? `<div class="bt-date">${esc(State.dayLabel(e.day))}</div>` : "";
+      lastDay = e.day;
+      if (e.kind === "out") return date + `<div class="bt-msg me"><p>${esc(e.preview)}</p><time>${State.fmtTime(e.minute)}</time></div>`;
+      if (e.kind === "rep") {
+        const btn = e.o.kind === "reschedule" ? `<button type="button" class="bt-link" data-bt-go="sessions">${t("bt.openSessions")}</button>` : "";
+        return date + `<div class="bt-msg them">${avatar(id)}<p>${esc(e.preview)}${btn}</p><time>${State.fmtTime(e.minute)}</time></div>`;
+      }
+      const c = e.c;
       const them = `<div class="bt-msg them">${avatar(id)}<p>${esc(fill(t("ct." + c.id + ".text")))}</p><time>${State.fmtTime(c.minute)}</time></div>`;
       const mine = c.reply !== null ? `<div class="bt-msg me"><p>${esc(t("ct." + c.id + ".r" + c.reply))}</p></div>`
         : c.skipped ? `<div class="bt-sys">${t("ct.noReply")}</div>` : "";
@@ -163,13 +185,24 @@
         </div>`
       : "";
     const note = ui.err[id] ? `<p class="bt-err">${esc(ui.err[id])}</p>` : busy && open ? `<p class="bt-err">${t("common.inSession")}</p>` : "";
+    // 먼저 보내기: 상담사 대화방에서, 답장할 연락이 없을 때
+    const canSendRoom = ["claire", "daniel", "emily", "adrian"].indexOf(id) >= 0;
+    const opts = canSendRoom && !open ? Between.sendOptions(id) : [];
+    let sendHtml = "";
+    if (canSendRoom && !open) {
+      if (!opts.length) sendHtml = `<p class="bt-hint">${t("bt.sentToday")}</p>`;
+      else if (ui.sendOpen === id) sendHtml = `<div class="bt-replies" role="group" aria-label="${t("bt.send")}">
+          ${opts.map(k => `<button type="button" class="bt-reply" data-bt-send="${esc(id)}" data-kind="${k}" ${busy ? "disabled" : ""}>${esc(t("bt.out." + k))}</button>`).join("")}
+          <button type="button" class="bt-link" data-bt-send-close>${t("bt.cancel")}</button></div>`;
+      else sendHtml = `<button type="button" class="bt-sendbtn" data-bt-send-open="${esc(id)}" ${busy ? "disabled" : ""}>${t("bt.send")}</button>`;
+    }
     return `
       <div class="bt-win bt-room" data-bt-win="${esc(id)}" style="left:${r.x}px;top:${r.y}px;z-index:${zOf(id)}">
         <div class="bt-bar" data-bt-drag="${esc(id)}">${avatar(id)}<span class="bt-rname">${esc(nameOf(id))}</span>
           <button type="button" class="bt-x" data-bt-close="${esc(id)}" aria-label="${t("bt.close")}">×</button></div>
         <div class="bt-log" data-bt-log="${esc(id)}">${roomLog(id) || `<div class="bt-sys">${t("bt.noChat")}</div>`}</div>
         <div class="bt-foot">
-          ${note}${replies}
+          ${note}${replies}${sendHtml}
           <div class="bt-input ${open && !busy ? "" : "off"}">${t(open ? "bt.pick" : "bt.inputOff")}</div>
         </div>
       </div>`;
@@ -218,6 +251,7 @@
         if (all.some(id => seen.indexOf(id) < 0)) { s.oldMessagesSeen = all.slice(); changed = true; }
       } else {
         contactsFrom(r.id).forEach(c => { if (!c.seen) { c.seen = true; changed = true; } });
+        outsTo(r.id).forEach(o => { if (o.replied && !o.seen) { o.seen = true; changed = true; } });
       }
     });
     if (changed) setTimeout(() => { if (window.game) game.refresh(); }, 0);
@@ -258,6 +292,18 @@
     if (b.dataset.btClose) return close(b.dataset.btClose);
     if (b.dataset.btTab) { ui.main.tab = b.dataset.btTab; front("main"); return render(); }
     if (b.dataset.btRoom) return openRoom(b.dataset.btRoom);
+    if (b.dataset.btSendOpen) { ui.sendOpen = b.dataset.btSendOpen; return render(); }
+    if (b.hasAttribute("data-bt-send-close")) { ui.sendOpen = null; return render(); }
+    if (b.dataset.btGo) { location.hash = "#/" + b.dataset.btGo; return; }
+    if (b.dataset.btSend) {
+      const to = b.dataset.btSend;
+      const r = Between.send(to, b.dataset.kind);
+      ui.sendOpen = null;
+      if (!r.ok) ui.err[to] = r.reason === "session" ? t("common.inSession") : r.reason === "time" ? t("ct.noTime") : "";
+      else delete ui.err[to];
+      if (window.game) game.refresh();
+      return render();
+    }
     if (b.dataset.btReply) {
       const id = b.dataset.btReply;
       const d = defOf(id);
@@ -337,14 +383,14 @@
   // 새 연락이 오면 '뽁' 소리
   let lastCount = null;
   function watchNew() {
-    const c = (S().contacts || []).length;
+    const c = (S().contacts || []).length + (S().btOut || []).filter(o => o.replied).length;
     if (lastCount !== null && c > lastCount && State.isLoggedIn() && !(window.Title && Title.open) && window.SFX) SFX.pop();
     lastCount = c;
   }
 
   // 상태가 바뀌면 (새 연락, 시간 흐름) 열린 창과 아이콘을 다시 그린다
   State.subscribe(() => { watchNew(); renderTray(); if (ui.main || ui.rooms.length) render(); });
-  setTimeout(() => { lastCount = (S().contacts || []).length; renderTray(); }, 0);
+  setTimeout(() => { lastCount = (S().contacts || []).length + (S().btOut || []).filter(o => o.replied).length; renderTray(); }, 0);
   window.addEventListener("hashchange", () => setTimeout(renderTray, 0));
 
   window.BTalk = { open, openRoom, close, closeAll, totalUnread, isOpen: () => !!(ui.main || ui.rooms.length) };

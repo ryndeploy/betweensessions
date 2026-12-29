@@ -35,6 +35,23 @@
     const pick = window.HOMEWORK_PICK ? window.HOMEWORK_PICK(counselor, idx, s) : null;
     return pick ? fixed.concat([pick]) : fixed;
   };
+  // 과제 답 인용: 이 상담사가 준 과제 가운데 제출했고 아직 꺼내지 않은 것, 가장 최근 것 하나의 첫 글 답
+  Chat.quoteFor = function (counselor) {
+    const s = S();
+    s.quotedForms = s.quotedForms || [];
+    const cand = (window.FORMS || []).filter(f => f.counselor === counselor && s.forms && s.forms[f.id] && s.forms[f.id].answers
+      && s.quotedForms.indexOf(f.id) < 0 && !f.score);
+    cand.sort((x, y) => (s.forms[y.id].submittedDay || 0) - (s.forms[x.id].submittedDay || 0) || (s.forms[y.id].submittedMinute || 0) - (s.forms[x.id].submittedMinute || 0));
+    for (const f of cand) {
+      const q = f.questions.find(q => q.type === "text" && String(s.forms[f.id].answers[q.id] || "").trim());
+      if (!q) continue;
+      let ans = String(s.forms[f.id].answers[q.id]).trim().replace(/\s+/g, " ");
+      if (ans.length > 40) ans = ans.slice(0, 40) + "…";
+      s.quotedForms.push(f.id);
+      return t("quote." + counselor).replace("{title}", f.title).replace("{q}", ans);
+    }
+    return null;
+  };
   Chat.giveHomework = function (counselor, idx) {
     const s = S();
     s.homeworkGiven = s.homeworkGiven || {};
@@ -177,7 +194,7 @@
     // 상담실은 예약 5분 전부터 입장할 수 있다
     if (S().minutes < ap.start - Chat.EARLY_ENTRY) return { ok: false, reason: "early", wait: ap.start - Chat.EARLY_ENTRY - S().minutes };
     if (S().minutes < ap.start) return { ok: true, early: ap.start - S().minutes };
-    if (S().minutes > ap.start + State.LATE_LIMIT) return { ok: false, reason: "missed" };
+    if (S().minutes > ap.start + State.LATE_LIMIT + (ap.lateExtra || 0)) return { ok: false, reason: "missed" };   // 비톡으로 늦는다고 알리면 30분 더 (12-30)
     const late = S().minutes - ap.start;
     return late >= 10 ? { ok: true, late } : { ok: true };
   };
@@ -205,9 +222,19 @@
     // 지난 연락에 대한 한마디, 찾은 어긋남을 꺼낼 기회 (between.js)
     const pre = window.Between ? window.Between.preFor(ap.counselorId, script.start) : null;
     if (pre) S().active.pre = pre;
+    let first = pre ? "__pre" : script.start;
+    S().seenSessions = S().seenSessions || [];   // 본 상담 회차 (기록 화면, 12-30)
+    if (S().seenSessions.indexOf(ap.counselorId + ":" + idx) < 0) S().seenSessions.push(ap.counselorId + ":" + idx);
+    // 제출한 과제에서 내가 쓴 문장 하나를 상담사가 첫마디로 꺼낸다 (12-30)
+    const quote = Chat.quoteFor(ap.counselorId);
+    if (quote) {
+      S().active.pre = S().active.pre || { nodes: {} };
+      S().active.pre.nodes.__quote = { lines: [quote], next: first };
+      first = "__quote";
+    }
     Chat.lastEnded = null;
     State.touch();
-    enter(pre ? "__pre" : script.start);
+    enter(first);
     return true;
   };
 
@@ -276,6 +303,20 @@
     if (!now.typingCharged) { State.addMinutes(1); now.typingCharged = true; State.touch(); }
     Chat.typing = true;
     notify();
+    // 입력 중 연출: 긴장되는 줄에서는 '입력 중...'이 사라졌다가 다시 뜬다 (12-30). 게임 시간은 더 흐르지 않는다.
+    const hesitate = typeof ln.pause === "number" || (now.counselor === "adrian" && State.stage("adrian") >= 2)
+      || /\{elliot|엘리엇|친구분|그 아이|그날 밤/.test(ln.text || "");
+    let extra = 0;
+    if (hesitate && Chat.speed > 0) {
+      const key = now.nodeId + "#" + now.lineIdx;
+      const times = 1 + (now.lineIdx % 2);
+      for (let k = 0; k < times; k++) {
+        const off = (0.35 + 0.3 * k) * delay + extra;
+        setTimeout(() => { const c = active(); if (c && c.nodeId + "#" + c.lineIdx === key) { Chat.typing = false; notify(); } }, off);
+        setTimeout(() => { const c = active(); if (c && c.nodeId + "#" + c.lineIdx === key) { Chat.typing = true; notify(); } }, off + 900 * Chat.speed);
+        extra += 900 * Chat.speed;
+      }
+    }
     timer = setTimeout(() => {
       const cur = active();
       if (!cur) return;
@@ -290,7 +331,7 @@
       State.touch();
       notify();
       playNext();
-    }, delay);
+    }, delay + extra);
     }, gap);
   }
 
@@ -367,6 +408,8 @@
       deliverAfter(a, a.sessionIndex, "sess-" + (s0.sessionsDone.length + 1) + "-a", s0.minutes);
       a.chained = true;
       a.sessionIndex = a.chainTo;
+      s0.seenSessions = s0.seenSessions || [];
+      if (s0.seenSessions.indexOf(a.counselor + ":" + a.sessionIndex) < 0) s0.seenSessions.push(a.counselor + ":" + a.sessionIndex);
       a.transcript.push({ who: "sys", key: "chat.continued" });
       a.entered = false;
       State.touch();

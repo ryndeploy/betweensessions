@@ -195,7 +195,7 @@
       else if (ap.day !== s.day) note = t("sess.nextDay");
       else if (can.reason === "early") note = t("sess.startIn", { n: can.wait });
       else if (can.early) note = t("sess.earlyOpen", { n: can.early });
-      else if (can.late) note = t("sess.lateOpen", { n: can.late, left: State.LATE_LIMIT - can.late });
+      else if (can.late) note = t("sess.lateOpen", { n: can.late, left: State.LATE_LIMIT + (ap.lateExtra || 0) - can.late });
       startHtml = `
         <div class="appt-box">
           <div><strong>${t("sess.appointment")}</strong><br>${when} · ${State.fmtTime(ap.start)}</div>

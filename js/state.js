@@ -130,7 +130,7 @@
   const LATE_LIMIT = 30;
   function expireLate() {
     if (!s.appointments || (s.active && !s.active.ended)) return;
-    const gone = s.appointments.filter(a => !a.done && a.day === s.day && s.minutes > a.start + LATE_LIMIT
+    const gone = s.appointments.filter(a => !a.done && a.day === s.day && s.minutes > a.start + LATE_LIMIT + (a.lateExtra || 0)
       && !(s.active && s.active.apptId === a.id));
     if (!gone.length) return;
     s.appointments = s.appointments.filter(a => !gone.includes(a));

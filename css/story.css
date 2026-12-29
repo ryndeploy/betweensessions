@@ -726,3 +726,19 @@ html[data-phase="cracked"] .bt-log { background: #d9dce1; }
 #btalk-tray:hover { background: #2f4766; }
 .bt-tray-logo { width: 28px; height: 28px; border-radius: 9px; background: #3b6fd8; display: grid; place-items: center; font-size: 15px; }
 #btalk-tray .bt-badge { margin-left: 2px; }
+
+/* 하루 마무리 (12-30) */
+.sleep-modal { max-width: 620px; }
+.day-summary { margin: 14px 0 6px; padding: 14px 18px; border-radius: 12px; background: var(--surface-2, #f3f6fa); border: 1px solid var(--border, #e2e8f0); }
+.ds-date { font-weight: 700; margin-bottom: 8px; }
+.ds-row { display: grid; grid-template-columns: 96px 1fr; gap: 10px; padding: 5px 0; border-top: 1px dashed var(--border, #e2e8f0); font-size: 14px; }
+.ds-k { color: var(--muted, #6b7a8c); }
+/* 기록: 새로 찾음 */
+.rec-new { margin-left: 6px; padding: 1px 7px; border-radius: 8px; background: #e0533d; color: #fff; font-size: 11px; vertical-align: 2px; }
+
+/* 비톡 먼저 보내기 (12-30) */
+.bt-sendbtn { align-self: flex-start; padding: 8px 14px; border: 0; border-radius: 10px; background: #3b6fd8; color: #fff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.bt-sendbtn:disabled { opacity: .5; cursor: not-allowed; }
+.bt-link { margin-top: 6px; padding: 4px 0; border: 0; background: none; color: #2f5fc4; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: underline; display: block; }
+.bt-msg.me .bt-link { color: #fff; }
+.bt-hint { margin: 0; color: #7d8898; font-size: 13px; }

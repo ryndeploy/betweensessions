@@ -15,7 +15,8 @@
   const OM_IDS = (window.GAME_DATA.oldMessages || []).map(o => o.id);
   const UNKNOWN = (window.GAME_DATA.items || []).filter(i => i.kind === "unknown").map(i => i.id);
 
-  const blank = () => ({ endings: {}, epi: {}, memos: [], items: [], oms: [], wren: [], plays: 0 });
+  const blank = () => ({ endings: {}, epi: {}, memos: [], items: [], oms: [], wren: [], cx: [], hw: [], sess: [], viewed: {}, plays: 0 });
+  const CX_TOTAL = 6, HW_TOTAL = 30, SESS_TOTAL = 28;   // 기록 대조 어긋남 6, 과제 30종, 상담 4명 × 7회 (12-30)
   let m = blank();
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) || "null");
@@ -37,6 +38,9 @@
     ch = addAll(m.items, Object.keys(s.items || {}).filter(id => s.items[id].inspected && UNKNOWN.indexOf(id) >= 0)) || ch;
     ch = addAll(m.oms, (s.oldMessagesSeen || []).filter(id => OM_IDS.indexOf(id) >= 0)) || ch;
     ch = addAll(m.wren, Object.keys(s.flags || {}).filter(k => /:wren_\d+$/.test(k)).map(k => k.split(":")[1])) || ch;
+    ch = addAll(m.cx, (s.cxFound || []).map(f => f.id)) || ch;
+    ch = addAll(m.hw, Object.keys(s.forms || {}).filter(k => s.forms[k].answers)) || ch;
+    ch = addAll(m.sess, s.seenSessions || []) || ch;
     if (s.ended && !m.endings[s.ended]) { m.endings[s.ended] = true; ch = true; }
     if (s.ended && !s.metaCounted) { s.metaCounted = true; m.plays++; ch = true; }
     if (s.epilogue && s.epilogue.done && !m.epi[s.epilogue.set]) { m.epi[s.epilogue.set] = true; ch = true; }
@@ -104,7 +108,11 @@
     const end = ENDINGS.map(id => `<li class="${m.endings[id] ? "on" : ""}">${m.endings[id] ? esc(t("ending." + id + ".title")) : t("rec.unknown")}</li>`).join("");
     const epi = EPI_SETS.map(id => `<li class="${m.epi[id] ? "on" : ""}">${m.epi[id] ? t("rec.epi." + id) : t("rec.unknown")}</li>`).join("");
     const items = UNKNOWN.map(id => `<li class="${m.items.indexOf(id) >= 0 ? "on" : ""}">${m.items.indexOf(id) >= 0 ? esc(t("item." + id + ".name")) : t("rec.unknown")}</li>`).join("");
-    const row = (k, a, n) => `<tr><td>${t(k)}</td><td>${t("rec.count", { a, n })}</td></tr>`;
+    // 지난번에 기록 화면을 본 뒤로 늘어난 줄에는 '새로 찾음'을 붙인다
+    const prev = m.viewed || {};
+    const row = (k, a, n) => `<tr><td>${t(k)}${prev[k] != null && a > prev[k] ? ` <span class="rec-new">${t("rec.new")}</span>` : ""}</td><td>${t("rec.count", { a, n })}</td></tr>`;
+    const now = { "rec.memos": m.memos.length, "rec.oms": m.oms.length, "rec.wren": m.wren.length, "rec.cx": (m.cx || []).length, "rec.hw": (m.hw || []).length, "rec.sess": (m.sess || []).length };
+    setTimeout(() => { m.viewed = now; save(); }, 0);
     return `
       <h2 class="ttl-h">${t("rec.heading")}</h2>
       <p class="ttl-lead">${t("rec.lead")}</p>
@@ -116,6 +124,9 @@
         ${row("rec.memos", m.memos.length, MEMO_IDS.length)}
         ${row("rec.oms", m.oms.length, OM_IDS.length)}
         ${row("rec.wren", m.wren.length, WREN_TOTAL)}
+        ${row("rec.cx", (m.cx || []).length, CX_TOTAL)}
+        ${row("rec.hw", (m.hw || []).length, HW_TOTAL)}
+        ${row("rec.sess", (m.sess || []).length, SESS_TOTAL)}
         <tr><td>${t("rec.plays")}</td><td>${m.plays}</td></tr>
       </tbody></table>
       <div class="ttl-row">

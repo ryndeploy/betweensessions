@@ -172,6 +172,30 @@
   }
 
   // ---------- 취침 대화상자 ----------
+  // 하루 마무리: 잠들기 전에 오늘을 짧게 정리해 보여 준다 (12-30)
+  function daySummaryHtml() {
+    const st = State.state;
+    const counts = {};
+    (st.log || []).forEach(e => { if (["session", "reply", "compare", "formDraft", "formSubmit", "unrecorded"].indexOf(e.actionId) >= 0) return; counts[e.actionId] = (counts[e.actionId] || 0) + 1; });
+    const acts = Object.keys(counts).map(id => counts[id] > 1 ? t("day.actTimes", { name: t("action." + id), n: counts[id] }) : t("action." + id));
+    const met = st.sessionsDone.filter(r => r.day === st.day).map(r => Names.display(r.counselor));
+    const replies = (st.log || []).filter(e => e.actionId === "reply").length;
+    const submitted = Object.keys(st.forms || {}).filter(k => st.forms[k].submittedDay === st.day).length;
+    const left = State.pendingForms().length;
+    const unread = window.BTalk ? BTalk.totalUnread() : 0;
+    const tmr = (st.appointments || []).filter(a => !a.done && a.day === st.day + 1).sort((a, b) => a.start - b.start)[0];
+    const row = (k, v) => `<div class="ds-row"><span class="ds-k">${t(k)}</span><span class="ds-v">${v}</span></div>`;
+    return `
+      <div class="day-summary">
+        <div class="ds-date">${State.dayLabel(st.day)} · ${State.fmtTime(st.minutes)}</div>
+        ${row("day.acts", acts.length ? acts.join(", ") : t("day.none"))}
+        ${row("day.session", met.length ? t("day.met", { names: met.join(", ") }) : t("day.noSession"))}
+        ${row("day.btalk", t("day.btalkV", { r: replies, u: unread }))}
+        ${row("day.forms", t("day.formsV", { a: submitted, b: left }))}
+        ${row("day.tomorrow", tmr ? t("day.tmrV", { time: State.fmtTime(tmr.start), name: Names.display(tmr.counselorId) }) : t("day.noTmr"))}
+      </div>`;
+  }
+
   function openSleepDialog() {
     if ($("#sleep-modal") || !State.isLoggedIn() || State.inSession()) return;
     const p = State.pending();
@@ -187,13 +211,14 @@
     modal.className = "modal-backdrop";
     modal.id = "sleep-modal";
     modal.innerHTML = `
-      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="sleep-title">
+      <div class="modal sleep-modal" role="dialog" aria-modal="true" aria-labelledby="sleep-title">
         <h2 id="sleep-title">${t("sleep.title")}</h2>
         <p class="muted">${t(State.state.day >= State.config.LAST_DAY ? "sleep.bodyLast" : "sleep.body")}</p>
+        ${daySummaryHtml()}
         ${pendingHtml}
         <div class="modal-actions">
           <button class="btn" type="button" id="sleep-cancel">${t("sleep.cancel")}</button>
-          <button class="btn primary" type="button" id="sleep-confirm">${t("sleep.confirm")}</button>
+          <button class="btn primary" type="button" id="sleep-confirm">${t("sleep.confirmSleep")}</button>
         </div>
       </div>`;
     $(".shell").appendChild(modal);
